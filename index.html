@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16222d">
+<title>Heart minutes</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#16222d; --well:#1e2d3a; --line:#34485a; --ink:#f3efe6; --mute:#a3b3bf; --rest:#5b7488;
+  --c0:#f2c14e; --c1:#f58a4b; --c2:#f0566a;
+  --d0:#5b5130; --d1:#663f2f; --d2:#64303f;
+}
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html,body { margin:0; background:var(--bg); }
+body { color:var(--ink); font:17px/1.4 "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif; font-variant-numeric:tabular-nums; -webkit-text-size-adjust:100%; }
+.app { min-height:100vh; min-height:100dvh; padding:14px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); display:flex; flex-direction:column; gap:14px; }
+header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px 16px; }
+#status { color:var(--mute); flex:1 1 200px; }
+.btns { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+button,input { font:inherit; color:var(--ink); background:var(--well); border:1px solid var(--line); border-radius:10px; min-height:48px; padding:8px 18px; }
+button { cursor:pointer; touch-action:manipulation; }
+button:disabled { opacity:.4; cursor:default; }
+button:focus-visible,input:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+#mute { width:52px; padding:0; display:grid; place-items:center; }
+#mute .cross, #mute.off .waves { display:none; } #mute.off .cross { display:inline; } #mute.off { color:var(--mute); }
+.primary { background:var(--ink); border-color:var(--ink); color:var(--bg); font-weight:700; }
+.quiet { background:none; border-color:transparent; color:var(--mute); padding:8px; text-decoration:underline; text-underline-offset:3px; }
+.step { width:48px; padding:0; font-size:26px; line-height:1; flex:none; background:var(--bg); }
+.mute { color:var(--mute); }
+h1,h2 { margin:0; line-height:1.15; text-wrap:balance; }
+h1 { font-size:clamp(26px,4vw,38px); } h2 { font-size:20px; }
+
+/* Lanes: hardest on top, so rising heart rate lights them from the bottom up */
+.lanes { display:flex; flex-direction:column; gap:8px; }
+.lane { position:relative; border-radius:12px; overflow:hidden; background:var(--well); }
+.lane[data-i="0"] { --c:var(--c0); --d:var(--d0); } .lane[data-i="1"] { --c:var(--c1); --d:var(--d1); } .lane[data-i="2"] { --c:var(--c2); --d:var(--d2); }
+
+.goal { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px 28px; padding:18px; }
+.goal .fill { position:absolute; inset:0 auto 0 0; background:var(--d); transition:width .25s; }
+.goal .set { position:relative; display:flex; align-items:center; gap:12px; }
+.goal .val { min-width:4.2ch; text-align:center; font-size:34px; font-weight:700; line-height:1; }
+.goal .rate { color:var(--c); }
+.goal .val small { display:block; font-size:14px; font-weight:500; color:var(--ink); margin-top:4px; }
+.age { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.age input { width:84px; }
+
+/* Workout */
+#work { flex:1; display:grid; gap:14px; grid-template-columns:minmax(0,5fr) minmax(0,8fr); grid-template-rows:minmax(300px,1fr) minmax(110px,24vh); }
+.now { display:flex; flex-direction:column; justify-content:center; }
+#bpm { font-size:clamp(110px,min(20vw,46vh),380px); font-weight:800; line-height:.85; letter-spacing:-.04em; transition:color .4s; }
+#say { font-size:clamp(20px,2.4vw,32px); line-height:1.2; margin-top:.8em; min-height:2.4em; }
+.climb { display:grid; grid-template-columns:22px minmax(0,1fr); gap:10px; }
+#gauge { position:relative; background:var(--well); border-radius:11px; overflow:hidden; }
+#level { position:absolute; inset:auto 0 0 0; background:var(--rest); transition:height .8s ease-out, background .4s; }
+#live { height:100%; }
+#live .lane { flex:1; min-height:84px; }
+.face { position:absolute; inset:0; display:flex; align-items:center; gap:clamp(12px,2vw,32px); padding:0 132px 0 clamp(12px,1.6vw,24px); white-space:nowrap; }
+.face b { font-size:clamp(20px,2.6vw,38px); min-width:4ch; }
+.face .left { font-size:clamp(38px,min(6.4vw,12vh),104px); font-weight:800; line-height:1; letter-spacing:-.02em; }
+.face .sub { font-size:clamp(14px,1.4vw,20px); }
+.over { background:var(--d); transition:clip-path .8s linear, background .4s, color .4s; }
+.lane.on .over { background:var(--c); color:var(--bg); }
+.lane.on { box-shadow:inset 0 0 0 3px var(--c); }
+.lane:not(.on) .base b, .lane:not(.on) .base .sub { color:var(--mute); }
+.adj { position:absolute; right:12px; top:0; bottom:0; display:flex; align-items:center; gap:8px; }
+#floor { height:34px; display:flex; align-items:center; padding-left:12px; color:var(--mute); border-radius:10px; background:var(--well); font-size:15px; }
+.plot { position:relative; min-width:0; }
+canvas { display:block; width:100%; height:100%; }
+#work .plot { grid-column:1/-1; }
+
+/* Summary and history */
+#done { display:grid; gap:18px; }
+#done .plot { height:min(46vh,440px); }
+.results { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+.res { padding:14px 16px; } .res .fill { position:absolute; inset:0 auto 0 0; background:var(--d); }
+.res div { position:relative; } .res .big { font-size:34px; font-weight:800; line-height:1.15; } .res .rate { color:var(--c); font-weight:700; }
+#past { display:grid; gap:10px; margin-top:12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); }
+.old { text-align:left; padding:12px; display:grid; gap:6px; } .old canvas { height:74px; pointer-events:none; } .old .mute { font-size:15px; }
+
+@media (max-width:760px), (orientation:portrait) {
+  #work { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(320px,1fr) minmax(110px,18vh); }
+  #bpm { font-size:clamp(110px,34vw,300px); } #say { min-height:1.2em; margin-top:.5em; }
+  .face .left { font-size:clamp(36px,11vw,104px); } .face b { font-size:clamp(18px,4.6vw,38px); }
+}
+@media (max-width:520px) { .face { flex-wrap:wrap; align-content:center; gap:0 10px; } .face .sub { width:100%; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div id="status" role="status">Not connected</div>
+  <div class="btns">
+    <button id="demo" class="quiet">Try with simulated data</button>
+    <button id="connect">Connect H808S</button>
+    <button id="mute"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z" fill="currentColor"/><path class="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+    <button id="stop" class="primary" hidden>Finish</button>
+  </div>
+</header>
+
+<main id="setup" style="display:grid;gap:18px">
+  <h1>Minutes at or above</h1>
+  <div id="goals" class="lanes"></div>
+  <div class="mute">Every minute counts toward each rate you are at or above, so hard minutes fill the easier goals too.</div>
+  <div class="btns" style="justify-content:space-between">
+    <form id="ageForm" class="age"><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="10" max="100"><button>Suggest rates</button></form>
+    <div class="btns"><span id="why" class="mute"></span><button id="start" class="primary">Start</button></div>
+  </div>
+  <div id="ageNote" class="mute"></div>
+  <section id="pastBox" hidden><h2>Past workouts on this device</h2><div id="past"></div></section>
+</main>
+
+<main id="work" hidden>
+  <div class="now"><div id="bpm">--</div><div id="say"></div></div>
+  <div class="climb"><div id="gauge"><div id="level"></div></div>
+    <div class="lanes"><div id="live" class="lanes"></div><div id="floor"></div></div></div>
+  <div class="plot"><canvas id="trace" role="img" aria-label="Heart rate during this workout"></canvas></div>
+</main>
+
+<main id="done" hidden>
+  <h1 id="doneTitle"></h1>
+  <div id="results" class="results"></div>
+  <div><div class="plot"><canvas id="full" role="img" aria-label="Heart rate over the workout"></canvas></div><div id="probe" class="mute" style="margin-top:8px"></div></div>
+  <div class="btns"><button id="home" class="primary">Back to goals</button><button id="resume">Keep going</button><button id="del" class="quiet">Delete workout</button></div>
+</main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const COLORS = ['#f2c14e', '#f58a4b', '#f0566a'], REST = '#5b7488', INK = '#f3efe6', MUTE = '#a3b3bf';
+const GAP = 5000; // a longer silence than this counts for nothing
+const DEFAULTS = [{ rate: 100, min: 20 }, { rate: 120, min: 10 }, { rate: 140, min: 5 }];
+
+let goals = loadGoals(), session = null, shown = null, last = null, device = null;
+let wantConnection = false, reconnecting = false, demoTimer = null, wakeLock = null, lastSave = 0, noWake = false;
+
+const setStatus = t => { $('status').textContent = t; };
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fresh = () => !!last && last.ok && Date.now() - last.t < GAP;
+
+function loadGoals() {
+  try {
+    const g = JSON.parse(localStorage.getItem('goals'));
+    if (Array.isArray(g) && g.length === 3 && g.every((x, i) => Number.isFinite(x.rate) && Number.isFinite(x.min) && (!i || x.rate > g[i - 1].rate))) return g;
+  } catch (e) {}
+  return DEFAULTS.map(g => ({ ...g }));
+}
+const remember = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const saveGoals = () => remember('goals', JSON.stringify(goals));
+
+// Below 10 minutes step by 1, from 10 up step by 5.
+const bump = (m, dir) => clamp(dir > 0 ? (m < 10 ? m + 1 : m + 5) : (m <= 10 ? m - 1 : Math.max(10, m - 5)), 0, 180);
+
+// Milliseconds spent at or above each rate. Each reading holds until the next one.
+function timeAbove(samples, rates) {
+  const out = rates.map(() => 0);
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1], dt = samples[i].t - a.t;
+    if (!a.ok || dt > GAP) continue;
+    rates.forEach((r, k) => { if (a.bpm >= r) out[k] += dt; });
+  }
+  return out;
+}
+
+function parseHeartRate(view) {
+  const flags = view.getUint8(0);
+  return { bpm: flags & 1 ? view.getUint16(1, true) : view.getUint8(1), contact: flags & 4 ? !!(flags & 2) : null };
+}
+
+function onReading({ bpm, contact }) {
+  last = { t: Date.now(), bpm, ok: bpm > 0 && contact !== false };
+  if (session) {
+    session.samples.push(last);
+    if (last.t - lastSave > 10000) { lastSave = last.t; save(session); }
+    drawTrace($('trace'), session, { min: 300000, labels: true });
+  }
+  render();
+}
+
+// ---------- Drawing: area under the heart rate, coloured in layers at each rate ----------
+function drawTrace(c, s, { min = 0, labels = false, mark = null } = {}) {
+  const w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio || 1;
+  if (!w || !h) return null;
+  c.width = w * d; c.height = h * d;
+  const g = c.getContext('2d'); g.scale(d, d);
+  const pts = s.samples.filter(p => p.ok), on = s.goals;
+  const left = labels ? 40 : 0, foot = labels ? 24 : 0, top = 6, H = h - foot;
+  const lo = pts.reduce((m, p) => Math.min(m, p.bpm - 8), on[0].rate - 30), hi = pts.reduce((m, p) => Math.max(m, p.bpm + 6), on[on.length - 1].rate + 15);
+  const span = Math.max(min, pts.length ? pts[pts.length - 1].t - s.start : 0, 1000);
+  const x = t => left + (t - s.start) / span * (w - left - 2), y = b => top + (hi - b) / (hi - lo) * (H - top);
+  const runs = [];
+  pts.forEach((p, i) => { if (!i || p.t - pts[i - 1].t > GAP) runs.push([]); runs[runs.length - 1].push(p); });
+  const area = new Path2D(), line = new Path2D();
+  runs.forEach(r => {
+    area.moveTo(x(r[0].t), H);
+    r.forEach((p, i) => { area.lineTo(x(p.t), y(p.bpm)); i ? line.lineTo(x(p.t), y(p.bpm)) : line.moveTo(x(p.t), y(p.bpm)); });
+    area.lineTo(x(r[r.length - 1].t), H); area.closePath();
+  });
+  [{ rate: lo, color: REST }, ...on].forEach((b, i, all) => {
+    const y1 = y(b.rate), y0 = i + 1 < all.length ? y(all[i + 1].rate) : 0;
+    g.save(); g.beginPath(); g.rect(0, y0, w, y1 - y0 + 0.5); g.clip(); g.fillStyle = b.color; g.fill(area); g.restore();
+  });
+  if (labels) {
+    g.font = '600 14px "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif'; g.textBaseline = 'middle';
+    on.forEach(b => { g.fillStyle = b.color; g.fillText(b.rate, 0, y(b.rate)); g.globalAlpha = 0.45; g.fillRect(left, y(b.rate), w - left, 1); g.globalAlpha = 1; });
+    const mins = span / 60000, step = [1, 2, 5, 10, 15, 30, 60].find(k => mins / k <= Math.max(3, w / 110)) || 60;
+    g.fillStyle = MUTE; g.font = '14px "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif';
+    for (let m = 0; m <= mins; m += step) {
+      const tx = x(s.start + m * 60000), text = m + ' min', tw = g.measureText(text).width;
+      if (tx + tw <= w) g.fillText(text, tx, h - 9);
+    }
+  }
+  g.strokeStyle = INK; g.lineWidth = labels ? 2 : 1.2; g.lineJoin = 'round'; g.stroke(line);
+  if (mark) { g.fillStyle = INK; g.fillRect(x(mark.t) - 0.5, 0, 1, H); g.beginPath(); g.arc(x(mark.t), y(mark.bpm), 5, 0, 7); g.fill(); }
+  return { at: px => s.start + (px - left) / (w - left - 2) * span };
+}
+
+// ---------- Goals ----------
+function stepButton(text, label, fn) { const b = el('button', 'step', text); b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = fn; return b; }
+function buildGoals() {
+  const box = $('goals'); box.replaceChildren();
+  [2, 1, 0].forEach(i => {
+    const lane = el('div', 'lane goal'), fill = el('div', 'fill'), a = el('div', 'set'), b = el('div', 'set'), rate = el('div', 'val rate'), min = el('div', 'val');
+    lane.dataset.i = i;
+    const moveRate = d => () => { goals[i].rate = clamp(goals[i].rate + d, i ? goals[i - 1].rate + 5 : 50, i < 2 ? goals[i + 1].rate - 5 : 220); saveGoals(); showGoals(); };
+    const moveMin = d => () => { goals[i].min = bump(goals[i].min, d); saveGoals(); showGoals(); };
+    a.append(stepButton('−', 'Lower this rate', moveRate(-5)), rate, stepButton('+', 'Raise this rate', moveRate(5)));
+    b.append(stepButton('−', 'Fewer minutes', moveMin(-1)), min, stepButton('+', 'More minutes', moveMin(1)));
+    lane.append(fill, a, b); box.append(lane);
+  });
+  showGoals();
+}
+function showGoals() {
+  const most = Math.max(1, ...goals.map(g => g.min));
+  document.querySelectorAll('#goals .lane').forEach(lane => {
+    const g = goals[lane.dataset.i], [rate, min] = lane.querySelectorAll('.val');
+    lane.querySelector('.fill').style.width = g.min / most * 100 + '%';
+    rate.replaceChildren(String(g.rate), el('small', '', 'bpm'));
+    min.replaceChildren(g.min ? String(g.min) : 'Off', el('small', '', g.min === 1 ? 'minute' : 'minutes'));
+  });
+  render();
+}
+function suggest(e) {
+  e.preventDefault();
+  const age = +$('age').value;
+  if (!(age >= 10 && age <= 100)) { $('ageNote').textContent = 'Enter an age from 10 to 100.'; return; }
+  const max = 208 - 0.7 * age;
+  [0.6, 0.7, 0.8].forEach((f, i) => { goals[i].rate = Math.round(max * f / 5) * 5; });
+  for (let i = 1; i < 3; i++) goals[i].rate = Math.max(goals[i].rate, goals[i - 1].rate + 5);
+  remember('age', age); saveGoals(); showGoals();
+  $('ageNote').textContent = `Set to 60, 70 and 80% of an estimated maximum of ${Math.round(max)}. The estimate can be off by 10 beats or more, so adjust to how it feels.`;
+}
+
+// ---------- Sound ----------
+// Two notes up: reached a higher rate. Two notes down: fell below one. Four-note run: goal complete.
+const TUNES = { up: [523, 784], down: [523, 349], done: [523, 659, 784, 1047] };
+const SETTLE = 3000; // a crossing must last this long before it sounds
+let audio = null, muted = false, level = null, pending = null, metBefore = null;
+try { muted = localStorage.getItem('muted') === '1'; } catch (e) {}
+function wakeAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (AC && !audio) audio = new AC();
+  if (audio && audio.state !== 'running') audio.resume().catch(() => {});
+}
+function play(name) {
+  if (muted || !audio) return;
+  TUNES[name].forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.17;
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.32);
+  });
+}
+function showMute() { const label = muted ? 'Turn sound on' : 'Mute'; $('mute').classList.toggle('off', muted); $('mute').setAttribute('aria-label', label); $('mute').title = label; }
+function toggleMute() { muted = !muted; remember('muted', muted ? '1' : '0'); showMute(); wakeAudio(); play('up'); }
+function cues(zones, met, live) {
+  if (metBefore == null) { metBefore = met; level = zones; return; }
+  const finished = met > metBefore; metBefore = met;
+  if (finished) play('done');
+  if (!live || zones === level) { pending = null; return; }
+  const dir = zones > level ? 'up' : 'down';
+  if (!pending || pending.dir !== dir) pending = { dir, t: Date.now() };
+  if (Date.now() - pending.t >= SETTLE) { level = zones; pending = null; if (!finished) play(dir); }
+}
+
+// ---------- Workout ----------
+function view(id) { ['setup', 'work', 'done'].forEach(v => { $(v).hidden = v !== id; $(v).style.display = v === 'setup' && v === id ? 'grid' : ''; }); $('stop').hidden = id !== 'work'; $('demo').hidden = id === 'work'; scrollTo(0, 0); }
+
+function buildLive() {
+  const box = $('live'); box.replaceChildren();
+  [...session.goals].reverse().forEach(g => {
+    const lane = el('div', 'lane'), adj = el('div', 'adj');
+    lane.dataset.i = g.i;
+    ['base', 'over'].forEach(k => { const f = el('div', 'face ' + k); if (k === 'over') f.setAttribute('aria-hidden', 'true'); f.append(el('b', '', g.rate + '+'), el('span', 'left'), el('span', 'sub')); lane.append(f); });
+    const move = d => () => { g.min = Math.max(1, bump(g.min, d)); goals[g.i].min = g.min; saveGoals(); showGoals(); };
+    adj.append(stepButton('−', `Fewer minutes at ${g.rate}`, move(-1)), stepButton('+', `More minutes at ${g.rate}`, move(1)));
+    lane.append(adj); box.append(lane);
+  });
+  $('floor').textContent = `Below ${session.goals[0].rate}: resting, nothing counts`;
+}
+function start() {
+  session = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), start: Date.now(), simulated: !!demoTimer, goals: goals.map((g, i) => ({ ...g, i, color: COLORS[i] })).filter(g => g.min > 0), samples: [] };
+  lastSave = Date.now(); enterWork();
+}
+function enterWork() { level = pending = metBefore = null; wakeAudio(); buildLive(); view('work'); keepAwake(); render(); drawTrace($('trace'), session, { min: 300000, labels: true }); }
+function finish() {
+  const s = session; session = null;
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  if (s.samples.some(p => p.ok)) { save(s); openDone(s, true); } else { goHome(); }
+}
+
+function render() {
+  const live = fresh();
+  if (!session) {
+    const any = goals.some(g => g.min > 0);
+    $('start').disabled = !live || !any;
+    $('why').textContent = !any ? 'Set at least one goal' : live ? `Heart rate ${last.bpm}` : 'Connect to start';
+    return;
+  }
+  const gs = session.goals, spent = timeAbove(session.samples, gs.map(g => g.rate));
+  const zone = live ? gs.filter(g => last.bpm >= g.rate) : [], color = zone.length ? zone[zone.length - 1].color : REST;
+  $('bpm').textContent = live ? last.bpm : '--';
+  $('bpm').style.color = zone.length ? color : INK;
+  document.querySelectorAll('#live .lane').forEach(lane => {
+    const k = gs.findIndex(g => g.i === +lane.dataset.i), g = gs[k], goal = g.min * 60000, met = spent[k] >= goal, on = zone.includes(g);
+    lane.classList.toggle('on', on);
+    lane.querySelector('.over').style.clipPath = `inset(0 ${100 - clamp(spent[k] / goal, 0, 1) * 100}% 0 0)`;
+    const extra = spent[k] - goal;
+    const sub = met ? (extra >= 1000 ? '+' + mmss(extra) + ' extra' : 'goal met') : on ? 'counting' : live ? `${g.rate - last.bpm} beats up` : 'paused';
+    lane.querySelectorAll('.left').forEach(e => { e.textContent = met ? 'Done' : mmss(Math.ceil((goal - spent[k]) / 1000) * 1000); });
+    lane.querySelectorAll('.sub').forEach(e => { e.textContent = sub; });
+  });
+  const metCount = gs.filter((g, k) => spent[k] >= g.min * 60000).length, allMet = metCount === gs.length;
+  cues(zone.length, metCount, live);
+  $('say').textContent = !live ? (last && !last.ok && Date.now() - last.t < GAP ? 'Poor skin contact. Wet the electrodes.' : 'No signal. Counting is paused.') : allMet ? 'All goals met.' : noWake ? 'Set your screen to stay on: this browser can’t.' : mmss(Date.now() - session.start) + ' elapsed';
+  // Level gauge lines up with the lanes beside it.
+  const track = $('gauge').getBoundingClientRect(); let px = 0;
+  if (live) {
+    const edge = e => track.bottom - e.getBoundingClientRect().bottom;
+    const lanes = [...document.querySelectorAll('#live .lane')].reverse();
+    const stops = [[gs[0].rate - 40, 0], ...gs.map((g, k) => [g.rate, edge(lanes[k])]), [gs[gs.length - 1].rate + 30, track.height]];
+    const b = clamp(last.bpm, stops[0][0], stops[stops.length - 1][0]), n = Math.max(1, stops.findIndex(s => b <= s[0])), [b0, p0] = stops[n - 1], [b1, p1] = stops[n];
+    px = p0 + (b - b0) / (b1 - b0) * (p1 - p0);
+  }
+  $('level').style.height = px + 'px'; $('level').style.background = color;
+}
+
+// ---------- After ----------
+let scale = null;
+function openDone(s, justFinished) {
+  shown = s; view('done');
+  const spent = timeAbove(s.samples, s.goals.map(g => g.rate)), ok = s.samples.filter(p => p.ok), met = s.goals.filter((g, k) => spent[k] >= g.min * 60000).length;
+  $('doneTitle').textContent = met === s.goals.length ? (met === 1 ? 'Goal met' : 'All goals met') : `${met} of ${s.goals.length} goals met`;
+  $('results').replaceChildren(...s.goals.map((g, k) => {
+    const r = el('div', 'lane res'), f = el('div', 'fill'); r.dataset.i = g.i; f.style.width = clamp(spent[k] / (g.min * 60000), 0, 1) * 100 + '%';
+    r.append(f, el('div', 'rate', g.rate + '+'), el('div', 'big', mmss(spent[k])), el('div', '', `of ${g.min} min`)); return r;
+  }));
+  const avg = Math.round(ok.reduce((a, p) => a + p.bpm, 0) / ok.length), peak = ok.reduce((m, p) => Math.max(m, p.bpm), 0);
+  $('probe').dataset.text = `${new Date(s.start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${s.simulated ? ', simulated' : ''}. Lasted ${mmss(ok[ok.length - 1].t - s.start)}, average ${avg}, peak ${peak}. Touch the graph to read any moment.`;
+  $('probe').textContent = $('probe').dataset.text;
+  $('resume').hidden = !justFinished;
+  scale = drawTrace($('full'), s, { labels: true });
+}
+function probe(e) {
+  if (!shown || !scale) return;
+  const t = scale.at(e.clientX - $('full').getBoundingClientRect().left);
+  const p = shown.samples.filter(p => p.ok).reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
+  drawTrace($('full'), shown, { labels: true, mark: p });
+  $('probe').textContent = `${p.bpm} bpm at ${mmss(p.t - shown.start)}`;
+}
+function unprobe() { if (shown) { drawTrace($('full'), shown, { labels: true }); $('probe').textContent = $('probe').dataset.text; } }
+function goHome() { shown = null; view('setup'); showGoals(); renderPast(); }
+
+// ---------- Storage ----------
+const db = new Promise((ok, no) => {
+  const r = indexedDB.open('heart-minutes', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('workouts', { keyPath: 'id' });
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+async function store(mode, fn) {
+  const tx = (await db).transaction('workouts', mode), r = fn(tx.objectStore('workouts'));
+  return new Promise((ok, no) => { tx.oncomplete = () => ok(r.result); tx.onerror = tx.onabort = () => no(tx.error); });
+}
+const save = s => store('readwrite', o => o.put(s)).catch(e => setStatus('Could not save this workout: ' + (e && e.message)));
+async function renderPast() {
+  let list;
+  try { list = (await store('readonly', o => o.getAll())).filter(s => s.samples.some(p => p.ok)).sort((a, b) => b.start - a.start); } catch (e) { setStatus('This browser is blocking storage, so workouts won’t be saved.'); return; }
+  $('pastBox').hidden = !list.length;
+  $('past').replaceChildren(...list.map(s => {
+    const b = el('button', 'old'), c = el('canvas'), spent = timeAbove(s.samples, s.goals.map(g => g.rate));
+    b.append(el('span', '', new Date(s.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (s.simulated ? ' (simulated)' : '')), c, el('span', 'mute', s.goals.map((g, k) => `${g.rate}+ ${mmss(spent[k])}`).join('   ')));
+    b.onclick = () => openDone(s, false); b.draw = () => drawTrace(c, s); return b;
+  }));
+  drawPast();
+}
+const drawPast = () => document.querySelectorAll('.old').forEach(b => b.draw());
+
+// ---------- Bluetooth ----------
+const onNotify = e => onReading(parseHeartRate(e.target.value));
+async function subscribe() {
+  const service = await (await device.gatt.connect()).getPrimaryService('heart_rate');
+  const ch = await service.getCharacteristic('heart_rate_measurement');
+  ch.addEventListener('characteristicvaluechanged', onNotify);
+  await ch.startNotifications();
+  setStatus('Connected to ' + (device.name || 'heart rate monitor'));
+}
+async function onDrop() {
+  if (reconnecting) return;
+  reconnecting = true;
+  for (let wait = 1000; wantConnection; wait = Math.min(wait * 2, 15000)) {
+    setStatus('Connection lost. Reconnecting...');
+    await new Promise(r => setTimeout(r, wait));
+    if (!wantConnection) break;
+    try { await subscribe(); break; } catch (e) { console.warn(e); }
+  }
+  reconnecting = false;
+}
+async function connect() {
+  if (wantConnection) { wantConnection = false; device.gatt.disconnect(); last = null; $('connect').textContent = 'Connect H808S'; setStatus('Disconnected'); render(); return; }
+  if (!navigator.bluetooth) { setStatus('This browser can’t use Bluetooth. Open this page in Chrome on a laptop or Android, or in Bluefy on iPad.'); return; }
+  try {
+    device = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }, { namePrefix: 'H808' }], optionalServices: ['heart_rate'] });
+    stopDemo(); setStatus('Connecting...');
+    await subscribe();
+    wantConnection = true;
+    device.removeEventListener('gattserverdisconnected', onDrop);
+    device.addEventListener('gattserverdisconnected', onDrop);
+    $('connect').textContent = 'Disconnect';
+  } catch (e) { setStatus(e.name === 'NotFoundError' ? 'No monitor chosen. Wear the H808S first: it sleeps when it’s off your chest.' : 'Could not connect: ' + e.message); }
+}
+
+function stopDemo() { clearInterval(demoTimer); demoTimer = null; $('demo').textContent = 'Try with simulated data'; }
+function toggleDemo() {
+  if (demoTimer) { stopDemo(); last = null; setStatus('Simulation stopped'); render(); return; }
+  if (wantConnection) { setStatus('Disconnect the H808S before simulating'); return; }
+  let hr = 88, target = 125, hold = 0;
+  $('demo').textContent = 'Stop simulating'; setStatus('Simulated heart rate, not yours');
+  const beat = () => {
+    if (--hold < 0) { target = 85 + Math.random() * 80; hold = 20 + Math.random() * 40; }
+    hr += (target - hr) * 0.07 + Math.random() * 2 - 1;
+    onReading({ bpm: Math.round(hr), contact: true });
+  };
+  demoTimer = setInterval(beat, 1000); beat();
+}
+
+async function keepAwake() {
+  try { wakeLock = await navigator.wakeLock.request('screen'); noWake = false; if (!session) wakeLock.release(); } catch (e) { noWake = !document.hidden; }
+}
+document.addEventListener('visibilitychange', () => { if (session && !document.hidden) { keepAwake(); wakeAudio(); } });
+
+$('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('demo').onclick = toggleDemo; $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('ageForm').onsubmit = suggest;
+$('resume').onclick = () => { session = shown; shown = null; enterWork(); };
+$('del').onclick = async () => { if (confirm('Delete this workout? This cannot be undone.')) { await store('readwrite', o => o.delete(shown.id)); goHome(); } };
+$('full').onpointermove = $('full').onpointerdown = probe; $('full').onpointerleave = unprobe;
+addEventListener('resize', () => { render(); if (session) drawTrace($('trace'), session, { min: 300000, labels: true }); if (shown) scale = drawTrace($('full'), shown, { labels: true }); if (!session && !shown) drawPast(); });
+try { $('age').value = localStorage.getItem('age') || ''; } catch (e) {}
+setInterval(render, 1000);
+buildGoals(); renderPast();
+</script>
+</body>
+</html>
