@@ -14,6 +14,7 @@
 }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
+
 html,body { margin:0; background:var(--bg); }
 body { color:var(--ink); font:17px/1.4 "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif; font-variant-numeric:tabular-nums; -webkit-text-size-adjust:100%; }
 .app { min-height:100vh; min-height:100dvh; padding:14px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); display:flex; flex-direction:column; gap:14px; }
@@ -48,19 +49,21 @@ h1 { font-size:clamp(26px,4vw,38px); } h2 { font-size:20px; }
 .age input { width:84px; }
 
 /* Workout */
-#work { flex:1; display:grid; gap:14px; grid-template-columns:minmax(0,5fr) minmax(0,8fr); grid-template-rows:minmax(300px,1fr) minmax(110px,24vh); }
-.now { display:flex; flex-direction:column; justify-content:center; }
-#bpm { font-size:clamp(110px,min(20vw,46vh),380px); font-weight:800; line-height:.85; letter-spacing:-.04em; transition:color .4s; }
-#say { font-size:clamp(20px,2.4vw,32px); line-height:1.2; margin-top:.8em; min-height:2.4em; }
+#work { flex:1; display:grid; gap:14px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(300px,1fr) minmax(110px,24vh); }
+.now { container-type:size; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; overflow:hidden; border-radius:16px; background:var(--well); transition:background .4s; }
+.now.hot { color:var(--bg); }
+.bpm { font-size:22vw; font-size:min(calc(88cqw / var(--digits,1.9)),84cqh); font-weight:800; line-height:.85; letter-spacing:-.04em; }
+#ready { height:min(25vh,300px); }
+#say { font-size:clamp(19px,2.4vw,30px); font-weight:600; line-height:1.2; margin-top:.7em; padding:0 12px; }
 .climb { display:grid; grid-template-columns:22px minmax(0,1fr); gap:10px; }
 #gauge { position:relative; background:var(--well); border-radius:11px; overflow:hidden; }
 #level { position:absolute; inset:auto 0 0 0; background:var(--rest); transition:height .8s ease-out, background .4s; }
 #live { height:100%; }
 #live .lane { flex:1; min-height:84px; }
-.face { position:absolute; inset:0; display:flex; align-items:center; gap:clamp(12px,2vw,32px); padding:0 132px 0 clamp(12px,1.6vw,24px); white-space:nowrap; }
+.face { position:absolute; inset:0; display:flex; flex-wrap:wrap; align-items:center; align-content:center; gap:4px clamp(10px,2vw,28px); padding:0 124px 0 clamp(12px,1.6vw,24px); white-space:nowrap; }
 .face b { font-size:clamp(20px,2.6vw,38px); min-width:4ch; }
-.face .left { font-size:clamp(38px,min(6.4vw,12vh),104px); font-weight:800; line-height:1; letter-spacing:-.02em; }
-.face .sub { font-size:clamp(14px,1.4vw,20px); }
+.face .left { font-size:clamp(34px,min(calc(14.5vw / var(--clock,2.6)),12vh),104px); font-weight:800; line-height:1; letter-spacing:-.02em; }
+.face .sub { width:100%; font-size:clamp(14px,1.4vw,20px); }
 .over { background:var(--d); transition:clip-path .8s linear, background .4s, color .4s; }
 .lane.on .over { background:var(--c); color:var(--bg); }
 .lane.on { box-shadow:inset 0 0 0 3px var(--c); }
@@ -80,12 +83,43 @@ canvas { display:block; width:100%; height:100%; }
 #past { display:grid; gap:10px; margin-top:12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); }
 .old { text-align:left; padding:12px; display:grid; gap:6px; } .old canvas { height:74px; pointer-events:none; } .old .mute { font-size:15px; }
 
+/* Mode switch and journey setup */
+.modes { display:flex; gap:6px; padding:5px; background:var(--well); border-radius:14px; justify-self:start; }
+.modes button { border-color:transparent; background:none; color:var(--mute); font-weight:600; }
+.modes button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
+.block { display:grid; gap:14px; }
+.knobs { display:flex; flex-wrap:wrap; gap:12px; }
+.knob { flex:1 1 300px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px; border-radius:12px; background:var(--well); }
+.knob div { text-align:center; font-size:34px; font-weight:700; line-height:1; } .knob small { display:block; font-size:14px; font-weight:500; margin-top:6px; }
+.big { min-height:56px; padding:8px 34px; font-size:20px; }
+#preview { height:min(26vh,220px); }
+
+/* Journey */
+#trek { flex:1; display:grid; gap:14px; grid-template-rows:minmax(300px,1fr) minmax(120px,26vh); }
+.stage { display:grid; grid-template-columns:minmax(0,5fr) 34px minmax(0,4fr) minmax(0,4fr); gap:clamp(10px,1.6vw,26px); padding:clamp(12px,2vw,28px); border-radius:16px; background:var(--rest); color:var(--ink); transition:background .4s,color .4s; }
+.stage.dark { color:var(--bg); }
+.cell { container-type:size; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; min-width:0; overflow:hidden; }
+#tkBpm { font-size:16vw; font-size:min(calc(94cqw / var(--digits,1.9)),82cqh); font-weight:800; line-height:.85; letter-spacing:-.04em; }
+#scale { position:relative; border-radius:17px; background:rgba(22,34,45,.28); overflow:hidden; }
+#scale i { position:absolute; left:0; right:0; background:rgba(22,34,45,.4); } #scale .mid { background:var(--bg); }
+#scale b { position:absolute; left:3px; right:3px; height:8px; margin-bottom:-4px; border-radius:4px; background:var(--ink); transition:bottom .8s linear; }
+#arrow { flex:1 1 0; min-height:0; width:100%; display:grid; place-items:center; }
+#arrow svg { height:100%; width:100%; transition:transform .5s; }
+#tkRange { font-size:9vw; font-size:min(calc(94cqw / var(--span,4.6)),30cqh); font-weight:800; line-height:1.1; white-space:nowrap; }
+#cue.small #tkRange { font-size:4vw; font-size:min(12cqw,14cqh); }
+#tkRange small { display:block; font-size:.42em; font-weight:600; }
+#tkPlace { font-size:min(8cqw,9cqh); font-weight:600; } #tkWord { font-size:7vw; font-size:min(calc(96cqw / var(--word,5.4)),24cqh); font-weight:800; line-height:1.1; }
+#tkClock { font-size:12vw; font-size:min(calc(94cqw / var(--clock,2.6)),36cqh); font-weight:800; line-height:1.05; letter-spacing:-.02em; } #tkClock.held { opacity:.45; }
+#tkSay { font-size:max(16px,min(8cqw,9cqh)); font-weight:600; line-height:1.2; min-height:2.4em; }
+@media (prefers-reduced-motion:no-preference) { #arrow.out { animation:beat 1s ease-in-out infinite; } @keyframes beat { 50% { opacity:.55; } } }
+#summit { height:min(30vh,260px); }
+
 @media (max-width:760px), (orientation:portrait) {
-  #work { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(320px,1fr) minmax(110px,18vh); }
-  #bpm { font-size:clamp(110px,34vw,300px); } #say { min-height:1.2em; margin-top:.5em; }
+  .stage { grid-template-columns:34px minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(0,5fr) minmax(0,4fr); }
+  #tkHr { grid-column:2/-1; } #scale { grid-row:1/3; grid-column:1; }
+  #work { grid-template-columns:minmax(0,1fr); grid-template-rows:min(60vw,36vh) minmax(300px,1fr) minmax(110px,16vh); }
   .face .left { font-size:clamp(36px,11vw,104px); } .face b { font-size:clamp(18px,4.6vw,38px); }
 }
-@media (max-width:520px) { .face { flex-wrap:wrap; align-content:center; gap:0 10px; } .face .sub { width:100%; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 </style>
 </head>
@@ -97,34 +131,56 @@ canvas { display:block; width:100%; height:100%; }
     <button id="demo" class="quiet">Try with simulated data</button>
     <button id="connect">Connect H808S</button>
     <button id="mute"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z" fill="currentColor"/><path class="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+    <button id="skip" hidden>Skip stage</button>
     <button id="stop" class="primary" hidden>Finish</button>
   </div>
 </header>
 
 <main id="setup" style="display:grid;gap:18px">
+  <div id="ready" class="now" hidden><div id="readyBpm" class="bpm"></div></div>
+  <div class="btns" style="justify-content:space-between"><div class="modes" role="group" aria-label="Workout type"><button id="mBuckets">Buckets</button><button id="mJourney">Journey</button></div>
+    <div class="btns"><span id="why" class="mute"></span><button id="start" class="primary big">Start</button></div></div>
+  <div id="bucketSetup" class="block">
   <h1>Minutes at or above</h1>
   <div id="goals" class="lanes"></div>
   <div class="mute">Every minute counts toward each rate you are at or above, so hard minutes fill the easier goals too.</div>
+  </div>
+  <div id="journeySetup" class="block" hidden>
+    <h1>Climb into the zone, hold, rest, repeat</h1>
+    <div class="knobs"><div id="kZone" class="knob"></div><div id="kRounds" class="knob"></div></div>
+    <canvas id="preview" role="img" aria-label="The planned journey, one peak per round"></canvas>
+    <div id="planText" class="mute"></div>
+  </div>
   <div class="btns" style="justify-content:space-between">
     <form id="ageForm" class="age"><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="10" max="100"><button>Suggest rates</button></form>
-    <div class="btns"><span id="why" class="mute"></span><button id="start" class="primary">Start</button></div>
   </div>
   <div id="ageNote" class="mute"></div>
-  <section id="pastBox" hidden><h2>Past workouts on this device</h2><div id="past"></div></section>
+  <section id="pastBox" hidden><div class="btns" style="justify-content:space-between"><h2>Past workouts on this device</h2><button id="export">Export all</button></div><div id="past"></div></section>
 </main>
 
 <main id="work" hidden>
-  <div class="now"><div id="bpm">--</div><div id="say"></div></div>
+  <div class="now"><div id="bpm" class="bpm">--</div><div id="say"></div></div>
   <div class="climb"><div id="gauge"><div id="level"></div></div>
     <div class="lanes"><div id="live" class="lanes"></div><div id="floor"></div></div></div>
   <div class="plot"><canvas id="trace" role="img" aria-label="Heart rate during this workout"></canvas></div>
 </main>
 
+<main id="trek" hidden>
+  <div id="stage" class="stage">
+    <div id="tkHr" class="cell"><div id="tkBpm">--</div></div>
+    <div id="scale" aria-hidden="true"><i id="zAll"></i><i id="zMid" class="mid"></i><b id="zNow"></b></div>
+    <div id="cue" class="cell"><div id="arrow"></div><div id="tkRange"></div></div>
+    <div class="cell"><div id="tkPlace"></div><div id="tkWord"></div><div id="tkClock"></div><div id="tkSay"></div></div>
+  </div>
+  <div class="plot"><canvas id="range" role="img" aria-label="Your progress along the journey"></canvas></div>
+</main>
+
 <main id="done" hidden>
   <h1 id="doneTitle"></h1>
+  <canvas id="summit" hidden role="img" aria-label="Your heart rate over the planned peaks"></canvas>
   <div id="results" class="results"></div>
   <div><div class="plot"><canvas id="full" role="img" aria-label="Heart rate over the workout"></canvas></div><div id="probe" class="mute" style="margin-top:8px"></div></div>
-  <div class="btns"><button id="home" class="primary">Back to goals</button><button id="resume">Keep going</button><button id="del" class="quiet">Delete workout</button></div>
+  <div class="btns"><button id="again" class="primary">Restart</button><button id="resume">Keep going</button><button id="home">Change goals</button><button id="del" class="quiet">Delete workout</button></div>
 </main>
 </div>
 
@@ -133,6 +189,16 @@ const $ = id => document.getElementById(id);
 const COLORS = ['#f2c14e', '#f58a4b', '#f0566a'], REST = '#5b7488', INK = '#f3efe6', MUTE = '#a3b3bf';
 const GAP = 5000; // a longer silence than this counts for nothing
 const DEFAULTS = [{ rate: 100, min: 20 }, { rate: 120, min: 10 }, { rate: 140, min: 5 }];
+
+// Journey. EDGE is the warning band inside each end of the zone, in beats: raise it if arrows come too late.
+const EDGE = 4, ZONE = 15, IN = '#5cc79b';
+const T = { warm: 300000, hold: 180000, stuck: 240000, rest: 180000, cool: 300000 };
+let journey = { lo: 140, rounds: 2 }, mode = 'buckets';
+try {
+  const j = JSON.parse(localStorage.getItem('journey'));
+  if (j && Number.isFinite(j.lo) && j.rounds >= 1 && j.rounds <= 6) journey = j;
+  if (localStorage.getItem('mode') === 'journey') mode = 'journey';
+} catch (e) {}
 
 let goals = loadGoals(), session = null, shown = null, last = null, device = null;
 let wantConnection = false, reconnecting = false, demoTimer = null, wakeLock = null, lastSave = 0, noWake = false;
@@ -143,10 +209,19 @@ const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.f
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const fresh = () => !!last && last.ok && Date.now() - last.t < GAP;
 
+// Hard minutes count toward easier goals too, so an easier goal can't be shorter than a harder one.
+// Raising a goal lifts the easier ones with it. Lowering stops at the next harder goal.
+function raiseEasier(list) {
+  for (let i = list.length - 2; i >= 0; i--) list[i].min = Math.max(list[i].min, list[i + 1].min);
+  return list;
+}
+const leastMin = (list, k, off) => k + 1 < list.length ? Math.max(off, list[k + 1].min) : off;
+function changeMin(list, k, dir, off) { list[k].min = Math.max(leastMin(list, k, off), bump(list[k].min, dir)); raiseEasier(list); }
+
 function loadGoals() {
   try {
     const g = JSON.parse(localStorage.getItem('goals'));
-    if (Array.isArray(g) && g.length === 3 && g.every((x, i) => Number.isFinite(x.rate) && Number.isFinite(x.min) && (!i || x.rate > g[i - 1].rate))) return g;
+    if (Array.isArray(g) && g.length === 3 && g.every((x, i) => Number.isFinite(x.rate) && Number.isFinite(x.min) && (!i || x.rate > g[i - 1].rate))) return raiseEasier(g);
   } catch (e) {}
   return DEFAULTS.map(g => ({ ...g }));
 }
@@ -177,7 +252,7 @@ function onReading({ bpm, contact }) {
   if (session) {
     session.samples.push(last);
     if (last.t - lastSave > 10000) { lastSave = last.t; save(session); }
-    drawTrace($('trace'), session, { min: 300000, labels: true });
+    if (session.mode !== 'journey') drawTrace($('trace'), session, { min: 300000, labels: true });
   }
   render();
 }
@@ -188,7 +263,7 @@ function drawTrace(c, s, { min = 0, labels = false, mark = null } = {}) {
   if (!w || !h) return null;
   c.width = w * d; c.height = h * d;
   const g = c.getContext('2d'); g.scale(d, d);
-  const pts = s.samples.filter(p => p.ok), on = s.goals;
+  const pts = s.samples.filter(p => p.ok), on = s.bands || s.goals;
   const left = labels ? 40 : 0, foot = labels ? 24 : 0, top = 6, H = h - foot;
   const lo = pts.reduce((m, p) => Math.min(m, p.bpm - 8), on[0].rate - 30), hi = pts.reduce((m, p) => Math.max(m, p.bpm + 6), on[on.length - 1].rate + 15);
   const span = Math.max(min, pts.length ? pts[pts.length - 1].t - s.start : 0, 1000);
@@ -220,6 +295,18 @@ function drawTrace(c, s, { min = 0, labels = false, mark = null } = {}) {
   return { at: px => s.start + (px - left) / (w - left - 2) * span };
 }
 
+// Fonts differ in width between devices, so measure this one (in ems) and let the CSS fit the big text to its box.
+function measureFont() {
+  const probe = el('span'); probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:800';
+  document.body.append(probe);
+  const wide = list => Math.max(...list.map(t => { probe.textContent = t; return probe.getBoundingClientRect().width / 100; }));
+  const widest = [...'0123456789'].reduce((a, b) => wide([a]) >= wide([b]) ? a : b), n = k => widest.repeat(k);
+  const set = (k, v) => document.documentElement.style.setProperty(k, v.toFixed(3));
+  set('--digits', wide([n(3)])); set('--span', wide([n(3) + '–' + n(3)])); set('--clock', wide([n(1) + ':' + n(2)]));
+  set('--word', wide(['Cool down', 'Warm up', 'Get ready', 'No signal', 'Ease off']));
+  probe.remove();
+}
+
 // ---------- Goals ----------
 function stepButton(text, label, fn) { const b = el('button', 'step', text); b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = fn; return b; }
 function buildGoals() {
@@ -228,7 +315,7 @@ function buildGoals() {
     const lane = el('div', 'lane goal'), fill = el('div', 'fill'), a = el('div', 'set'), b = el('div', 'set'), rate = el('div', 'val rate'), min = el('div', 'val');
     lane.dataset.i = i;
     const moveRate = d => () => { goals[i].rate = clamp(goals[i].rate + d, i ? goals[i - 1].rate + 5 : 50, i < 2 ? goals[i + 1].rate - 5 : 220); saveGoals(); showGoals(); };
-    const moveMin = d => () => { goals[i].min = bump(goals[i].min, d); saveGoals(); showGoals(); };
+    const moveMin = d => () => { changeMin(goals, i, d, 0); saveGoals(); showGoals(); };
     a.append(stepButton('−', 'Lower this rate', moveRate(-5)), rate, stepButton('+', 'Raise this rate', moveRate(5)));
     b.append(stepButton('−', 'Fewer minutes', moveMin(-1)), min, stepButton('+', 'More minutes', moveMin(1)));
     lane.append(fill, a, b); box.append(lane);
@@ -240,6 +327,7 @@ function showGoals() {
   document.querySelectorAll('#goals .lane').forEach(lane => {
     const g = goals[lane.dataset.i], [rate, min] = lane.querySelectorAll('.val');
     lane.querySelector('.fill').style.width = g.min / most * 100 + '%';
+    lane.querySelectorAll('.step')[2].disabled = g.min <= leastMin(goals, +lane.dataset.i, 0);
     rate.replaceChildren(String(g.rate), el('small', '', 'bpm'));
     min.replaceChildren(g.min ? String(g.min) : 'Off', el('small', '', g.min === 1 ? 'minute' : 'minutes'));
   });
@@ -252,13 +340,15 @@ function suggest(e) {
   const max = 208 - 0.7 * age;
   [0.6, 0.7, 0.8].forEach((f, i) => { goals[i].rate = Math.round(max * f / 5) * 5; });
   for (let i = 1; i < 3; i++) goals[i].rate = Math.max(goals[i].rate, goals[i - 1].rate + 5);
+  journey.lo = clamp(Math.round(max * 0.8 / 5) * 5, 60, 200); saveJourney(); showJourney();
   remember('age', age); saveGoals(); showGoals();
-  $('ageNote').textContent = `Set to 60, 70 and 80% of an estimated maximum of ${Math.round(max)}. The estimate can be off by 10 beats or more, so adjust to how it feels.`;
+  $('ageNote').textContent = `Estimated maximum ${Math.round(max)}. Buckets set to 60, 70 and 80% of it, and the journey zone starts at 80%. The estimate can be off by 10 beats or more, so adjust to how it feels.`;
 }
 
 // ---------- Sound ----------
 // Two notes up: reached a higher rate. Two notes down: fell below one. Four-note run: goal complete.
-const TUNES = { up: [523, 784], down: [523, 349], done: [523, 659, 784, 1047] };
+const TUNES = { up: [523, 784], down: [523, 349], done: [523, 659, 784, 1047],
+  edge: [880], back: [659, 659], climb: [392, 523, 784], rest: [523, 392, 262] };
 const SETTLE = 3000; // a crossing must last this long before it sounds
 let audio = null, muted = false, level = null, pending = null, metBefore = null;
 try { muted = localStorage.getItem('muted') === '1'; } catch (e) {}
@@ -269,10 +359,11 @@ function wakeAudio() {
 }
 function play(name) {
   if (muted || !audio) return;
+  const loud = name === 'edge' ? 0.12 : 0.5;
   TUNES[name].forEach((f, i) => {
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.17;
     o.type = 'triangle'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.32);
   });
 }
@@ -289,7 +380,7 @@ function cues(zones, met, live) {
 }
 
 // ---------- Workout ----------
-function view(id) { ['setup', 'work', 'done'].forEach(v => { $(v).hidden = v !== id; $(v).style.display = v === 'setup' && v === id ? 'grid' : ''; }); $('stop').hidden = id !== 'work'; $('demo').hidden = id === 'work'; scrollTo(0, 0); }
+function view(id) { ['setup', 'work', 'trek', 'done'].forEach(v => { $(v).hidden = v !== id; $(v).style.display = v === 'setup' && v === id ? 'grid' : ''; }); const going = id === 'work' || id === 'trek'; $('stop').hidden = !going; $('demo').hidden = going; $('skip').hidden = id !== 'trek'; scrollTo(0, 0); }
 
 function buildLive() {
   const box = $('live'); box.replaceChildren();
@@ -297,13 +388,14 @@ function buildLive() {
     const lane = el('div', 'lane'), adj = el('div', 'adj');
     lane.dataset.i = g.i;
     ['base', 'over'].forEach(k => { const f = el('div', 'face ' + k); if (k === 'over') f.setAttribute('aria-hidden', 'true'); f.append(el('b', '', g.rate + '+'), el('span', 'left'), el('span', 'sub')); lane.append(f); });
-    const move = d => () => { g.min = Math.max(1, bump(g.min, d)); goals[g.i].min = g.min; saveGoals(); showGoals(); };
+    const move = d => () => { changeMin(session.goals, session.goals.indexOf(g), d, 1); session.goals.forEach(x => { goals[x.i].min = x.min; }); saveGoals(); showGoals(); };
     adj.append(stepButton('−', `Fewer minutes at ${g.rate}`, move(-1)), stepButton('+', `More minutes at ${g.rate}`, move(1)));
     lane.append(adj); box.append(lane);
   });
   $('floor').textContent = `Below ${session.goals[0].rate}: resting, nothing counts`;
 }
 function start() {
+  if (mode === 'journey') { startJourney(); return; }
   session = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), start: Date.now(), simulated: !!demoTimer, goals: goals.map((g, i) => ({ ...g, i, color: COLORS[i] })).filter(g => g.min > 0), samples: [] };
   lastSave = Date.now(); enterWork();
 }
@@ -314,21 +406,28 @@ function finish() {
   if (s.samples.some(p => p.ok)) { save(s); openDone(s, true); } else { goHome(); }
 }
 
+// Fill a heart rate panel with its zone colour: -1 no signal, 0 resting, 1 to 3 the goals.
+function paint(panel, n) { panel.style.background = n < 0 ? '' : n ? COLORS[n - 1] : REST; panel.classList.toggle('hot', n > 0); }
+
 function render() {
   const live = fresh();
+  if (session && session.mode === 'journey') { renderTrek(); return; }
   if (!session) {
-    const any = goals.some(g => g.min > 0);
+    const any = mode === 'journey' || goals.some(g => g.min > 0);
     $('start').disabled = !live || !any;
-    $('why').textContent = !any ? 'Set at least one goal' : live ? `Heart rate ${last.bpm}` : 'Connect to start';
+    $('why').textContent = !any ? 'Set at least one goal' : live ? '' : 'Connect to start';
+    $('ready').hidden = !live;
+    if (live) { $('readyBpm').textContent = last.bpm; paint($('ready'), mode === 'journey' ? 0 : goals.filter(g => last.bpm >= g.rate).length); }
     return;
   }
   const gs = session.goals, spent = timeAbove(session.samples, gs.map(g => g.rate));
   const zone = live ? gs.filter(g => last.bpm >= g.rate) : [], color = zone.length ? zone[zone.length - 1].color : REST;
   $('bpm').textContent = live ? last.bpm : '--';
-  $('bpm').style.color = zone.length ? color : INK;
+  paint($('bpm').parentNode, zone.length ? zone[zone.length - 1].i + 1 : live ? 0 : -1);
   document.querySelectorAll('#live .lane').forEach(lane => {
     const k = gs.findIndex(g => g.i === +lane.dataset.i), g = gs[k], goal = g.min * 60000, met = spent[k] >= goal, on = zone.includes(g);
     lane.classList.toggle('on', on);
+    lane.querySelector('.step').disabled = g.min <= leastMin(gs, k, 1);
     lane.querySelector('.over').style.clipPath = `inset(0 ${100 - clamp(spent[k] / goal, 0, 1) * 100}% 0 0)`;
     const extra = spent[k] - goal;
     const sub = met ? (extra >= 1000 ? '+' + mmss(extra) + ' extra' : 'goal met') : on ? 'counting' : live ? `${g.rate - last.bpm} beats up` : 'paused';
@@ -337,7 +436,7 @@ function render() {
   });
   const metCount = gs.filter((g, k) => spent[k] >= g.min * 60000).length, allMet = metCount === gs.length;
   cues(zone.length, metCount, live);
-  $('say').textContent = !live ? (last && !last.ok && Date.now() - last.t < GAP ? 'Poor skin contact. Wet the electrodes.' : 'No signal. Counting is paused.') : allMet ? 'All goals met.' : noWake ? 'Set your screen to stay on: this browser can’t.' : mmss(Date.now() - session.start) + ' elapsed';
+  $('say').textContent = !live ? (last && !last.ok && Date.now() - last.t < GAP ? 'Poor skin contact. Wet the electrodes.' : 'No signal. Counting is paused.') : allMet ? 'All goals met.' : mmss(Date.now() - session.start) + ' elapsed' + (noWake ? '. This screen may turn off.' : '');
   // Level gauge lines up with the lanes beside it.
   const track = $('gauge').getBoundingClientRect(); let px = 0;
   if (live) {
@@ -350,20 +449,208 @@ function render() {
   $('level').style.height = px + 'px'; $('level').style.background = color;
 }
 
+// ---------- Journey ----------
+const saveJourney = () => remember('journey', JSON.stringify(journey));
+const easy = lo => [Math.round(lo * 0.7), Math.round(lo * 0.85)]; // warm-up and cool-down range
+const makeStages = n => [{ kind: 'warm' }, ...Array.from({ length: n }, (_, i) => [{ kind: 'effort', round: i + 1 }, { kind: 'rest', round: i + 1 }]).flat().slice(0, -1), { kind: 'cool' }];
+const PLAN = { warm: T.warm, effort: T.hold / 0.7, rest: T.rest, cool: T.cool }; // expected length of each stage
+
+function setMode(m) { mode = m; remember('mode', m); showMode(); }
+function showMode() {
+  const j = mode === 'journey';
+  $('mBuckets').setAttribute('aria-pressed', !j); $('mJourney').setAttribute('aria-pressed', j);
+  $('bucketSetup').hidden = j; $('journeySetup').hidden = !j;
+  if (j) showJourney();
+  render();
+}
+function buildJourney() {
+  const knob = (box, less, more, fn, step) => { const v = el('div'); $(box).append(stepButton('−', less, fn(-step)), v, stepButton('+', more, fn(step))); };
+  knob('kZone', 'Lower the zone', 'Raise the zone', d => () => { journey.lo = clamp(journey.lo + d, 60, 200); saveJourney(); showJourney(); }, 5);
+  knob('kRounds', 'Fewer rounds', 'More rounds', d => () => { journey.rounds = clamp(journey.rounds + d, 1, 6); saveJourney(); showJourney(); }, 1);
+}
+function showJourney() {
+  const { lo, rounds } = journey, stages = makeStages(rounds);
+  $('kZone').children[1].replaceChildren(`${lo}–${lo + ZONE}`, el('small', '', 'target zone, bpm'));
+  $('kRounds').children[1].replaceChildren(String(rounds), el('small', '', rounds === 1 ? 'round' : 'rounds'));
+  $('planText').textContent = `About ${Math.round(stages.reduce((a, s) => a + PLAN[s.kind], 0) / 60000)} minutes. Each round is ${T.hold / 60000} minutes in the zone${rounds > 1 ? `, with ${T.rest / 60000} minutes of rest between` : ''}.`;
+  drawRange($('preview'), { lo, stages });
+}
+
+function startJourney() {
+  const { lo, rounds } = journey, now = Date.now();
+  session = { id: now + '-' + Math.random().toString(36).slice(2, 8), mode: 'journey', start: now, simulated: !!demoTimer, lo, hi: lo + ZONE, rounds, stages: makeStages(rounds), at: 0, spent: 0, held: 0, out: 0, frac: 0, from: last.bpm,
+    log: Array.from({ length: rounds }, () => ({ held: 0, peak: 0, full: false })), path: [], bands: [{ rate: lo, color: IN }, { rate: lo + ZONE + 1, color: COLORS[2] }], samples: [] };
+  lastSave = now; enterTrek();
+}
+let zoneHeard = null, zoneNew = null;
+function enterTrek() { session.tick = Date.now(); zoneHeard = zoneNew = null; wakeAudio(); view('trek'); keepAwake(); renderTrek(); }
+
+// Where a heart rate sits: size runs 0 to 1 toward the boundary inside the zone, and with distance outside it.
+function place(bpm, lo, hi) {
+  if (bpm < lo) return { at: 'low', dir: 1, beats: lo - bpm, size: clamp(0.5 + (lo - bpm) / 60, 0.5, 1) };
+  if (bpm > hi) return { at: 'high', dir: -1, beats: bpm - hi, size: clamp(0.5 + (bpm - hi) / 30, 0.5, 1) };
+  if (bpm < lo + EDGE) return { at: 'edge', dir: 1, size: (lo + EDGE - bpm) / EDGE };
+  if (bpm > hi - EDGE) return { at: 'edge', dir: -1, size: (bpm - hi + EDGE) / EDGE };
+  return { at: 'center', dir: 0, size: 0 };
+}
+
+function stepTrek() {
+  const s = session, now = Date.now();
+  if (!s || s.mode !== 'journey') return;
+  const dt = now - s.tick, kind = s.stages[s.at].kind, live = fresh();
+  s.tick = now;
+  if (kind === 'effort') {
+    if (live) {
+      const log = s.log[s.stages[s.at].round - 1], z = place(last.bpm, s.lo, s.hi), inside = z.at === 'edge' || z.at === 'center';
+      if (inside) s.held += Math.min(dt, GAP); else s.out += Math.min(dt, GAP);
+      log.held = Math.min(s.held, T.hold); log.peak = Math.max(log.peak, last.bpm); log.full = s.held >= T.hold;
+      s.frac = Math.max(s.frac, s.held ? 0.3 + 0.7 * s.held / T.hold : 0.28 * clamp((last.bpm - s.from) / Math.max(5, s.lo - s.from), 0, 1));
+      zoneSound(z.at);
+      if (log.full || s.out >= T.stuck) { nextStage(false); return; }
+    }
+  } else {
+    s.spent += dt; s.frac = clamp(s.spent / T[kind], 0, 1);
+    if (s.spent >= T[kind]) { nextStage(false); return; }
+  }
+  renderTrek();
+}
+function zoneSound(at) {
+  if (zoneHeard == null) { zoneHeard = at; return; }
+  if (at === zoneHeard) { zoneNew = null; return; }
+  if (!zoneNew || zoneNew.at !== at) zoneNew = { at, t: Date.now() };
+  if (Date.now() - zoneNew.t < 1200) return;
+  const wasOut = zoneHeard === 'low' || zoneHeard === 'high';
+  zoneHeard = at; zoneNew = null;
+  if (at === 'low') play('up'); else if (at === 'high') play('down'); else if (wasOut) play('back'); else if (at === 'edge') play('edge');
+}
+function nextStage(skipped) {
+  const s = session;
+  if (!s) return;
+  if (skipped) s.path.push(null);
+  if (s.at === s.stages.length - 1) { s.complete = true; play('done'); finish(); return; }
+  s.at++; s.spent = s.held = s.out = s.frac = 0; s.from = last ? last.bpm : 0; s.tick = Date.now(); zoneHeard = zoneNew = null;
+  play(s.stages[s.at].kind === 'effort' ? 'climb' : 'rest');
+  save(s); renderTrek();
+}
+
+// Slim outline arrow: inside the zone. Solid double chevron: outside it.
+const SLIM = '<path d="M50 92V12M20 42L50 12L80 42" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
+const BOLD = '<path d="M50 2L96 46V68L50 26L4 68V46Z M50 36L96 80V100L50 60L4 100V80Z" fill="currentColor"/>';
+const BARS = '<path d="M24 14h18v72H24zM58 14h18v72H58z" fill="currentColor"/>';
+function setArrow(shape, dir, size) {
+  const box = $('arrow');
+  box.hidden = !shape; box.className = shape === BOLD ? 'out' : '';
+  $('cue').classList.toggle('small', !!shape);
+  if (!shape) return;
+  if (box.shape !== shape) { box.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${shape}</svg>`; box.shape = shape; }
+  box.firstChild.style.transform = `scale(${size}, ${dir < 0 ? -size : size})`;
+}
+function renderTrek() {
+  const s = session, st = s.stages[s.at], live = fresh(), bpm = live ? last.bpm : null, effort = st.kind === 'effort', rest = st.kind === 'rest';
+  const [lo, hi] = effort || rest ? [s.lo, s.hi] : easy(s.lo), z = live ? place(bpm, lo, hi) : null;
+  let bg = REST, dark = false, word, say = '', left, held = false, shape = null, dir = 1, size = 1;
+  if (effort) {
+    left = T.hold - s.held;
+    if (!z) { word = 'No signal'; held = true; say = 'Clock paused'; }
+    else if (z.at === 'low') { bg = COLORS[1]; dark = true; word = 'Push'; held = true; shape = BOLD; say = `${z.beats} ${z.beats === 1 ? 'beat' : 'beats'} to go`; }
+    else if (z.at === 'high') { bg = COLORS[2]; dark = true; word = 'Ease off'; held = true; shape = BOLD; say = `${z.beats} ${z.beats === 1 ? 'beat' : 'beats'} over`; }
+    else { bg = IN; dark = true; word = 'Hold'; if (z.at === 'edge') { shape = SLIM; say = z.dir > 0 ? 'A little more' : 'A little less'; } else say = 'Right there'; }
+    if (z) { dir = z.dir; size = shape === SLIM ? 0.2 + 0.8 * z.size : z.size; }
+  } else {
+    left = T[st.kind] - s.spent;
+    if (rest) { word = left <= 10000 ? 'Get ready' : 'Rest'; say = left <= 10000 ? `Round ${st.round + 1} is next` : 'Keep moving gently'; shape = BARS; }
+    else {
+      const warm = st.kind === 'warm';
+      word = warm ? 'Warm up' : 'Cool down'; if (warm) { bg = COLORS[0]; dark = true; }
+      if (z && z.dir && (warm || z.dir < 0)) { shape = SLIM; dir = z.dir; size = z.at === 'edge' ? 0.2 + 0.4 * z.size : clamp(0.6 + z.beats / 50, 0.6, 1); }
+      say = !z ? 'No signal' : !shape ? 'Nice and easy' : z.dir > 0 ? 'Build up gently' : 'Slow it down';
+    }
+  }
+  $('stage').style.background = bg; $('stage').classList.toggle('dark', dark);
+  $('tkBpm').textContent = live ? bpm : '--';
+  setArrow(shape, dir, size);
+  $('tkRange').hidden = rest; $('tkRange').replaceChildren(`${lo}–${hi}`, ...(shape ? [] : [el('small', '', 'target zone')]));
+  $('tkPlace').textContent = effort || rest ? `Round ${st.round} of ${s.rounds}` : '';
+  $('tkWord').textContent = word; $('tkSay').textContent = say;
+  $('tkClock').textContent = mmss(Math.ceil(Math.max(0, left) / 1000) * 1000); $('tkClock').className = held ? 'held' : '';
+  // Scale beside the number: the zone, its calm center, and you.
+  const a = lo - 20, span = hi - lo + 40, pct = v => clamp((v - a) / span * 100, 2, 98) + '%', h = v => v / span * 100 + '%';
+  $('scale').style.visibility = rest ? 'hidden' : '';
+  $('zAll').style.bottom = pct(lo); $('zAll').style.height = h(hi - lo); $('zMid').style.bottom = pct(lo + EDGE); $('zMid').style.height = h(hi - lo - 2 * EDGE);
+  $('zNow').style.bottom = pct(live ? bpm : a); $('zNow').hidden = !live;
+  if (live && (!s.path.length || !s.path[s.path.length - 1] || last.t !== s.pathT)) { s.pathT = last.t; s.path.push([s.at + s.frac, bpm]); }
+  drawRange($('range'), s);
+}
+
+// The mountain range: planned effort as peaks, coloured up to where you are, with your real heart rate drawn over it.
+function drawRange(c, s) {
+  const w = c.clientWidth, h = c.clientHeight, d = devicePixelRatio || 1;
+  if (!w || !h) return;
+  c.width = w * d; c.height = h * d;
+  const g = c.getContext('2d'); g.scale(d, d);
+  const { lo, stages } = s, hi = lo + ZONE, [eLo, eHi] = easy(lo), path = s.path || [], foot = 24, H = h - foot;
+  const starts = [0]; stages.forEach((st, i) => starts.push(starts[i] + PLAN[st.kind]));
+  const total = starts[stages.length], pad = 9;
+  const X = p => { const i = Math.min(stages.length - 1, Math.floor(p)); return pad + (starts[i] + (p - i) * PLAN[stages[i].kind]) / total * (w - 2 * pad); };
+  const seen = path.filter(Boolean).map(p => p[1]), low = Math.min(eLo - 25, ...seen.slice(-4000)), high = Math.max(hi + 14, ...seen.slice(-4000));
+  const Y = b => 8 + (high - b) / (high - low) * (H - 8);
+  const pts = [[0, eLo - 14]];
+  stages.forEach((st, i) => {
+    if (st.kind === 'warm') pts.push([i + 0.35, eLo + 4], [i + 0.5, eLo + 1], [i + 1, eHi - 6]);
+    if (st.kind === 'effort') pts.push([i + 0.16, lo - 14], [i + 0.22, lo - 12], [i + 0.42, lo + 6], [i + 0.5, lo + 5], [i + 0.68, hi], [i + 0.8, lo + 8], [i + 0.86, lo + 9], [i + 1, lo + 1]);
+    if (st.kind === 'rest') pts.push([i + 0.3, eHi + 1], [i + 0.42, eHi + 2], [i + 0.75, eLo + 6], [i + 1, eHi - 8]);
+    if (st.kind === 'cool') pts.push([i + 0.25, eHi - 4], [i + 0.4, eHi - 5], [i + 1 - 1e-6, eLo - 14]);
+  });
+  const ridge = new Path2D(); ridge.moveTo(0, H); ridge.lineTo(0, Y(pts[0][1]));
+  pts.forEach(p => ridge.lineTo(X(Math.min(p[0], stages.length - 1e-6)), Y(p[1]))); ridge.lineTo(w, Y(eLo - 14)); ridge.lineTo(w, H); ridge.closePath();
+  const here = s.path ? (s.complete ? w : X(Math.min(s.at + s.frac, stages.length - 1e-6))) : 0;
+  const layer = (x0, x1, base, cap) => {
+    [[Y(lo), H - Y(lo), base], [0, Y(lo), cap]].forEach(([y, hh, color]) => { g.save(); g.beginPath(); g.rect(x0, y, x1 - x0, hh); g.clip(); g.fillStyle = color; g.fill(ridge); g.restore(); });
+  };
+  layer(here, w, '#2b3e4e', '#3d7a65'); layer(0, here, REST, IN);
+  g.font = '600 14px "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+  stages.forEach((st, i) => {
+    const t = { warm: 'Warm up', effort: String(st.round || ''), rest: w > 620 ? 'Rest' : '', cool: 'Cool down' }[st.kind], x = X(i + (st.kind === 'effort' ? 0.68 : 0.5));
+    g.fillStyle = s.path && i === s.at && !s.complete ? INK : MUTE;
+    if ((X(Math.min(i + 1, stages.length) - 1e-6) - X(i)) > g.measureText(t).width || st.kind === 'effort') g.fillText(t, x, h - 9);
+  });
+  if (!s.path) return;
+  g.beginPath(); let pen = false;
+  path.forEach(p => { if (!p) { pen = false; return; } const x = X(Math.min(p[0], stages.length - 1e-6)), y = Y(p[1]); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; });
+  g.strokeStyle = INK; g.lineWidth = 2.5; g.lineJoin = 'round'; g.stroke();
+  const p = path[path.length - 1];
+  if (p && !s.complete) { g.beginPath(); g.arc(here, Y(p[1]), 8, 0, 7); g.fillStyle = INK; g.fill(); g.lineWidth = 3; g.strokeStyle = '#16222d'; g.stroke(); }
+}
+function showSummit(s) {
+  const n = s.log.filter(x => x.full).length;
+  $('doneTitle').textContent = n === s.rounds ? (n === 1 ? 'You made the climb' : `All ${n} peaks climbed`) : `${n} of ${s.rounds} peaks climbed`;
+  $('results').replaceChildren(...s.log.map((x, i) => {
+    const r = el('div', 'lane res'), f = el('div', 'fill'); f.style.width = x.held / T.hold * 100 + '%'; f.style.background = '#2f6552';
+    r.append(f, el('div', 'mute', `Round ${i + 1}`), el('div', 'big', mmss(x.held)), el('div', '', x.peak ? `in the zone, peak ${x.peak}` : 'not started')); return r;
+  }));
+  drawRange($('summit'), s);
+}
+
 // ---------- After ----------
 let scale = null;
-function openDone(s, justFinished) {
-  shown = s; view('done');
-  const spent = timeAbove(s.samples, s.goals.map(g => g.rate)), ok = s.samples.filter(p => p.ok), met = s.goals.filter((g, k) => spent[k] >= g.min * 60000).length;
+function showResults(s) {
+  const spent = timeAbove(s.samples, s.goals.map(g => g.rate)), met = s.goals.filter((g, k) => spent[k] >= g.min * 60000).length;
   $('doneTitle').textContent = met === s.goals.length ? (met === 1 ? 'Goal met' : 'All goals met') : `${met} of ${s.goals.length} goals met`;
   $('results').replaceChildren(...s.goals.map((g, k) => {
     const r = el('div', 'lane res'), f = el('div', 'fill'); r.dataset.i = g.i; f.style.width = clamp(spent[k] / (g.min * 60000), 0, 1) * 100 + '%';
     r.append(f, el('div', 'rate', g.rate + '+'), el('div', 'big', mmss(spent[k])), el('div', '', `of ${g.min} min`)); return r;
   }));
+}
+function openDone(s, justFinished) {
+  shown = s; view('done');
+  const ok = s.samples.filter(p => p.ok), trek = s.mode === 'journey';
+  $('summit').hidden = !trek;
+  if (trek) showSummit(s);
+  else showResults(s);
   const avg = Math.round(ok.reduce((a, p) => a + p.bpm, 0) / ok.length), peak = ok.reduce((m, p) => Math.max(m, p.bpm), 0);
   $('probe').dataset.text = `${new Date(s.start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${s.simulated ? ', simulated' : ''}. Lasted ${mmss(ok[ok.length - 1].t - s.start)}, average ${avg}, peak ${peak}. Touch the graph to read any moment.`;
   $('probe').textContent = $('probe').dataset.text;
-  $('resume').hidden = !justFinished;
+  $('resume').hidden = !justFinished || !!s.complete;
   scale = drawTrace($('full'), s, { labels: true });
 }
 function probe(e) {
@@ -374,7 +661,7 @@ function probe(e) {
   $('probe').textContent = `${p.bpm} bpm at ${mmss(p.t - shown.start)}`;
 }
 function unprobe() { if (shown) { drawTrace($('full'), shown, { labels: true }); $('probe').textContent = $('probe').dataset.text; } }
-function goHome() { shown = null; view('setup'); showGoals(); renderPast(); }
+function goHome() { shown = null; view('setup'); showGoals(); showMode(); renderPast(); }
 
 // ---------- Storage ----------
 const db = new Promise((ok, no) => {
@@ -387,13 +674,24 @@ async function store(mode, fn) {
   return new Promise((ok, no) => { tx.oncomplete = () => ok(r.result); tx.onerror = tx.onabort = () => no(tx.error); });
 }
 const save = s => store('readwrite', o => o.put(s)).catch(e => setStatus('Could not save this workout: ' + (e && e.message)));
+async function exportAll() {
+  const name = `heart-minutes-${new Date().toISOString().slice(0, 10)}.json`;
+  const text = JSON.stringify({ exported: new Date().toISOString(), device: navigator.userAgent, goals, journey, edge: EDGE, workouts: await store('readonly', o => o.getAll()) });
+  const file = new File([text], name, { type: 'application/json' });
+  const iPad = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (iPad && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = el('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
 async function renderPast() {
   let list;
   try { list = (await store('readonly', o => o.getAll())).filter(s => s.samples.some(p => p.ok)).sort((a, b) => b.start - a.start); } catch (e) { setStatus('This browser is blocking storage, so workouts won’t be saved.'); return; }
   $('pastBox').hidden = !list.length;
   $('past').replaceChildren(...list.map(s => {
-    const b = el('button', 'old'), c = el('canvas'), spent = timeAbove(s.samples, s.goals.map(g => g.rate));
-    b.append(el('span', '', new Date(s.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (s.simulated ? ' (simulated)' : '')), c, el('span', 'mute', s.goals.map((g, k) => `${g.rate}+ ${mmss(spent[k])}`).join('   ')));
+    const b = el('button', 'old'), c = el('canvas'), trek = s.mode === 'journey', spent = trek ? [] : timeAbove(s.samples, s.goals.map(g => g.rate));
+    b.append(el('span', '', new Date(s.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (s.simulated ? ' (simulated)' : '')), c, el('span', 'mute', trek ? `Journey: ${s.log.filter(x => x.full).length} of ${s.rounds} rounds` : s.goals.map((g, k) => `${g.rate}+ ${mmss(spent[k])}`).join('   ')));
     b.onclick = () => openDone(s, false); b.draw = () => drawTrace(c, s); return b;
   }));
   drawPast();
@@ -441,7 +739,10 @@ function toggleDemo() {
   let hr = 88, target = 125, hold = 0;
   $('demo').textContent = 'Stop simulating'; setStatus('Simulated heart rate, not yours');
   const beat = () => {
-    if (--hold < 0) { target = 85 + Math.random() * 80; hold = 20 + Math.random() * 40; }
+    if (session && session.mode === 'journey') {
+      const k = session.stages[session.at].kind, t = Date.now() / 1000;
+      target = k === 'effort' ? session.lo + ZONE / 2 + 9 * Math.sin(t / 17) : k === 'rest' ? session.lo - 45 : session.lo * 0.77;
+    } else if (--hold < 0) { target = 85 + Math.random() * 80; hold = 20 + Math.random() * 40; }
     hr += (target - hr) * 0.07 + Math.random() * 2 - 1;
     onReading({ bpm: Math.round(hr), contact: true });
   };
@@ -449,18 +750,27 @@ function toggleDemo() {
 }
 
 async function keepAwake() {
-  try { wakeLock = await navigator.wakeLock.request('screen'); noWake = false; if (!session) wakeLock.release(); } catch (e) { noWake = !document.hidden; }
+  if (wakeLock || !session || document.hidden) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!session) { lock.release(); return; }
+    wakeLock = lock; noWake = false;
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+  } catch (e) { noWake = !document.hidden; console.warn('Screen lock refused:', e); }
 }
+setInterval(keepAwake, 10000); // the browser can drop or refuse it, for example on low battery, so keep asking
 document.addEventListener('visibilitychange', () => { if (session && !document.hidden) { keepAwake(); wakeAudio(); } });
 
-$('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('demo').onclick = toggleDemo; $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('ageForm').onsubmit = suggest;
-$('resume').onclick = () => { session = shown; shown = null; enterWork(); };
+$('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('demo').onclick = toggleDemo; $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('again').onclick = () => { mode = shown.mode || 'buckets'; if (fresh()) { shown = null; start(); } else goHome(); }; $('ageForm').onsubmit = suggest;
+$('resume').onclick = () => { session = shown; shown = null; if (session.mode === 'journey') enterTrek(); else enterWork(); };
+$('mBuckets').onclick = () => setMode('buckets'); $('mJourney').onclick = () => setMode('journey'); $('export').onclick = () => exportAll().catch(e => setStatus('Export failed: ' + e.message)); $('skip').onclick = () => nextStage(true);
 $('del').onclick = async () => { if (confirm('Delete this workout? This cannot be undone.')) { await store('readwrite', o => o.delete(shown.id)); goHome(); } };
 $('full').onpointermove = $('full').onpointerdown = probe; $('full').onpointerleave = unprobe;
-addEventListener('resize', () => { render(); if (session) drawTrace($('trace'), session, { min: 300000, labels: true }); if (shown) scale = drawTrace($('full'), shown, { labels: true }); if (!session && !shown) drawPast(); });
+addEventListener('resize', () => { render(); if (!session && !shown) showJourney(); if (shown && shown.mode === 'journey') drawRange($('summit'), shown); if (session && session.mode !== 'journey') drawTrace($('trace'), session, { min: 300000, labels: true }); if (shown) scale = drawTrace($('full'), shown, { labels: true }); if (!session && !shown) drawPast(); });
 try { $('age').value = localStorage.getItem('age') || ''; } catch (e) {}
 setInterval(render, 1000);
-buildGoals(); renderPast();
+measureFont(); setInterval(stepTrek, 250);
+buildGoals(); buildJourney(); showMode(); renderPast();
 </script>
 </body>
 </html>
