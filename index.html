@@ -81,7 +81,8 @@ canvas { display:block; width:100%; height:100%; }
 .res { padding:14px 16px; } .res .fill { position:absolute; inset:0 auto 0 0; background:var(--d); }
 .res div { position:relative; } .res .big { font-size:34px; font-weight:800; line-height:1.15; } .res .rate { color:var(--c); font-weight:700; }
 #past { display:grid; gap:10px; margin-top:12px; grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); }
-.old { text-align:left; padding:12px; display:grid; gap:6px; } .old canvas { height:74px; pointer-events:none; } .old .mute { font-size:15px; }
+.card { position:relative; } .x { position:absolute; top:2px; right:2px; width:44px; min-height:44px; padding:0; border-color:transparent; background:none; color:var(--mute); font-size:26px; line-height:1; } .x:hover { color:var(--ink); }
+.old { width:100%; text-align:left; padding:12px; display:grid; gap:6px; } .old > span:first-child { padding-right:36px; } .old canvas { height:74px; pointer-events:none; } .old .mute { font-size:15px; }
 
 /* Mode switch and journey setup */
 .modes { display:flex; gap:6px; padding:5px; background:var(--well); border-radius:14px; justify-self:start; }
@@ -648,9 +649,8 @@ function openDone(s, justFinished) {
   if (trek) showSummit(s);
   else showResults(s);
   const avg = Math.round(ok.reduce((a, p) => a + p.bpm, 0) / ok.length), peak = ok.reduce((m, p) => Math.max(m, p.bpm), 0);
-  $('probe').dataset.text = `${new Date(s.start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${s.simulated ? ', simulated and not saved' : ''}. Lasted ${mmss(ok[ok.length - 1].t - s.start)}, average ${avg}, peak ${peak}. Touch the graph to read any moment.`;
+  $('probe').dataset.text = `${new Date(s.start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${s.simulated ? ', simulated' : ''}. Lasted ${mmss(ok[ok.length - 1].t - s.start)}, average ${avg}, peak ${peak}. Touch the graph to read any moment.`;
   $('probe').textContent = $('probe').dataset.text;
-  $('del').hidden = !!s.simulated;
   $('resume').hidden = !justFinished || !!s.complete;
   scale = drawTrace($('full'), s, { labels: true });
 }
@@ -674,8 +674,7 @@ async function store(mode, fn) {
   const tx = (await db).transaction('workouts', mode), r = fn(tx.objectStore('workouts'));
   return new Promise((ok, no) => { tx.oncomplete = () => ok(r.result); tx.onerror = tx.onabort = () => no(tx.error); });
 }
-// Simulated workouts are for trying the app out, so they are never stored.
-const save = s => s.simulated ? Promise.resolve() : store('readwrite', o => o.put(s)).catch(e => setStatus('Could not save this workout: ' + (e && e.message)));
+const save = s => store('readwrite', o => o.put(s)).catch(e => setStatus('Could not save this workout: ' + (e && e.message)));
 async function exportAll() {
   const name = `heart-minutes-${new Date().toISOString().slice(0, 10)}.json`;
   const text = JSON.stringify({ exported: new Date().toISOString(), device: navigator.userAgent, goals, journey, edge: EDGE, workouts: await store('readonly', o => o.getAll()) });
@@ -693,17 +692,18 @@ async function clearHistory() {
   await store('readwrite', o => o.clear());
   await renderPast();
 }
-async function dropSimulated() { // clears out ones saved by earlier versions
-  for (const s of await store('readonly', o => o.getAll())) if (s.simulated) await store('readwrite', o => o.delete(s.id));
-}
 async function renderPast() {
   let list;
   try { list = (await store('readonly', o => o.getAll())).filter(s => s.samples.some(p => p.ok)).sort((a, b) => b.start - a.start); } catch (e) { setStatus('This browser is blocking storage, so workouts won’t be saved.'); return; }
   $('pastBox').hidden = !list.length;
   $('past').replaceChildren(...list.map(s => {
     const b = el('button', 'old'), c = el('canvas'), trek = s.mode === 'journey', spent = trek ? [] : timeAbove(s.samples, s.goals.map(g => g.rate));
-    b.append(el('span', '', new Date(s.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })), c, el('span', 'mute', trek ? `Journey: ${s.log.filter(x => x.full).length} of ${s.rounds} rounds` : s.goals.map((g, k) => `${g.rate}+ ${mmss(spent[k])}`).join('   ')));
-    b.onclick = () => openDone(s, false); b.draw = () => drawTrace(c, s); return b;
+    b.append(el('span', '', new Date(s.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (s.simulated ? ' (simulated)' : '')), c, el('span', 'mute', trek ? `Journey: ${s.log.filter(x => x.full).length} of ${s.rounds} rounds` : s.goals.map((g, k) => `${g.rate}+ ${mmss(spent[k])}`).join('   ')));
+    b.onclick = () => openDone(s, false); b.draw = () => drawTrace(c, s);
+    const card = el('div', 'card'), x = el('button', 'x', '×');
+    x.setAttribute('aria-label', 'Delete this workout'); x.title = 'Delete';
+    x.onclick = async () => { if (!s.simulated && !confirm('Delete this workout? This cannot be undone.')) return; await store('readwrite', o => o.delete(s.id)); renderPast(); };
+    card.append(b, x); return card;
   }));
   drawPast();
 }
@@ -775,13 +775,13 @@ document.addEventListener('visibilitychange', () => { if (session && !document.h
 $('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('demo').onclick = toggleDemo; $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('again').onclick = () => { mode = shown.mode || 'buckets'; if (fresh()) { shown = null; start(); } else goHome(); }; $('ageForm').onsubmit = suggest;
 $('resume').onclick = () => { if (demoTimer && !shown.simulated) { stopDemo(); last = null; } session = shown; shown = null; if (session.mode === 'journey') enterTrek(); else enterWork(); };
 $('mBuckets').onclick = () => setMode('buckets'); $('mJourney').onclick = () => setMode('journey'); $('export').onclick = () => exportAll().catch(e => setStatus('Export failed: ' + e.message)); $('clear').onclick = () => clearHistory().catch(e => setStatus('Could not clear history: ' + e.message)); $('skip').onclick = () => nextStage(true);
-$('del').onclick = async () => { if (confirm('Delete this workout? This cannot be undone.')) { await store('readwrite', o => o.delete(shown.id)); goHome(); } };
+$('del').onclick = async () => { if (shown.simulated || confirm('Delete this workout? This cannot be undone.')) { await store('readwrite', o => o.delete(shown.id)); goHome(); } };
 $('full').onpointermove = $('full').onpointerdown = probe; $('full').onpointerleave = unprobe;
 addEventListener('resize', () => { render(); if (!session && !shown) showJourney(); if (shown && shown.mode === 'journey') drawRange($('summit'), shown); if (session && session.mode !== 'journey') drawTrace($('trace'), session, { min: 300000, labels: true }); if (shown) scale = drawTrace($('full'), shown, { labels: true }); if (!session && !shown) drawPast(); });
 try { $('age').value = localStorage.getItem('age') || ''; } catch (e) {}
 setInterval(render, 1000);
 measureFont(); setInterval(stepTrek, 250);
-buildGoals(); buildJourney(); showMode(); dropSimulated().catch(() => {}).then(renderPast);
+buildGoals(); buildJourney(); showMode(); renderPast();
 </script>
 </body>
 </html>
