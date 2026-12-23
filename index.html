@@ -155,7 +155,7 @@ canvas { display:block; width:100%; height:100%; }
     <form id="ageForm" class="age"><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="10" max="100"><button>Suggest rates</button></form>
   </div>
   <div id="ageNote" class="mute"></div>
-  <section id="pastBox" hidden><div class="btns" style="justify-content:space-between"><h2>Past workouts on this device</h2><button id="export">Export all</button></div><div id="past"></div></section>
+  <section id="pastBox" hidden><div class="btns" style="justify-content:space-between"><h2>Past workouts on this device</h2><div class="btns"><button id="export">Export all</button><button id="clear" class="quiet">Clear history</button></div></div><div id="past"></div></section>
 </main>
 
 <main id="work" hidden>
@@ -687,6 +687,12 @@ async function exportAll() {
   const a = el('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
+async function clearHistory() {
+  const n = $('past').children.length;
+  if (!confirm(`Delete ${n === 1 ? 'your 1 past workout' : `all ${n} past workouts`} on this device? This cannot be undone. Your goals and settings stay.`)) return;
+  await store('readwrite', o => o.clear());
+  await renderPast();
+}
 async function dropSimulated() { // clears out ones saved by earlier versions
   for (const s of await store('readonly', o => o.getAll())) if (s.simulated) await store('readwrite', o => o.delete(s.id));
 }
@@ -768,7 +774,7 @@ document.addEventListener('visibilitychange', () => { if (session && !document.h
 
 $('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('demo').onclick = toggleDemo; $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('again').onclick = () => { mode = shown.mode || 'buckets'; if (fresh()) { shown = null; start(); } else goHome(); }; $('ageForm').onsubmit = suggest;
 $('resume').onclick = () => { if (demoTimer && !shown.simulated) { stopDemo(); last = null; } session = shown; shown = null; if (session.mode === 'journey') enterTrek(); else enterWork(); };
-$('mBuckets').onclick = () => setMode('buckets'); $('mJourney').onclick = () => setMode('journey'); $('export').onclick = () => exportAll().catch(e => setStatus('Export failed: ' + e.message)); $('skip').onclick = () => nextStage(true);
+$('mBuckets').onclick = () => setMode('buckets'); $('mJourney').onclick = () => setMode('journey'); $('export').onclick = () => exportAll().catch(e => setStatus('Export failed: ' + e.message)); $('clear').onclick = () => clearHistory().catch(e => setStatus('Could not clear history: ' + e.message)); $('skip').onclick = () => nextStage(true);
 $('del').onclick = async () => { if (confirm('Delete this workout? This cannot be undone.')) { await store('readwrite', o => o.delete(shown.id)); goHome(); } };
 $('full').onpointermove = $('full').onpointerdown = probe; $('full').onpointerleave = unprobe;
 addEventListener('resize', () => { render(); if (!session && !shown) showJourney(); if (shown && shown.mode === 'journey') drawRange($('summit'), shown); if (session && session.mode !== 'journey') drawTrace($('trace'), session, { min: 300000, labels: true }); if (shown) scale = drawTrace($('full'), shown, { labels: true }); if (!session && !shown) drawPast(); });
