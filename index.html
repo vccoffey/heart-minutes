@@ -192,7 +192,8 @@ const GAP = 5000; // a longer silence than this counts for nothing
 const DEFAULTS = [{ rate: 100, min: 20 }, { rate: 120, min: 10 }, { rate: 140, min: 5 }];
 
 // Journey. EDGE is the warning band inside each end of the zone, in beats: raise it if arrows come too late.
-const EDGE = 4, ZONE = 15, IN = '#5cc79b';
+// Set from a real recording: heart rate barely moved for 15 s after stopping, then fell up to 2 beats a second.
+const EDGE = 6, ZONE = 20, IN = '#5cc79b';
 const T = { warm: 300000, hold: 180000, stuck: 240000, rest: 180000, cool: 300000 };
 let journey = { lo: 140, rounds: 2 }, mode = 'buckets';
 try {
@@ -555,7 +556,7 @@ function renderTrek() {
     if (!z) { word = 'No signal'; held = true; say = 'Clock paused'; }
     else if (z.at === 'low') { bg = COLORS[1]; dark = true; word = 'Push'; held = true; shape = BOLD; say = `${z.beats} ${z.beats === 1 ? 'beat' : 'beats'} to go`; }
     else if (z.at === 'high') { bg = COLORS[2]; dark = true; word = 'Ease off'; held = true; shape = BOLD; say = `${z.beats} ${z.beats === 1 ? 'beat' : 'beats'} over`; }
-    else { bg = IN; dark = true; word = 'Hold'; if (z.at === 'edge') { shape = SLIM; say = z.dir > 0 ? 'A little more' : 'A little less'; } else say = 'Right there'; }
+    else { bg = IN; dark = true; word = 'Hold'; if (z.at === 'edge') { shape = SLIM; say = z.dir > 0 ? 'A little more, then give it time' : 'A little less, then give it time'; } else say = 'Right there'; }
     if (z) { dir = z.dir; size = shape === SLIM ? 0.2 + 0.8 * z.size : z.size; }
   } else {
     left = T[st.kind] - s.spent;
