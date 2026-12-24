@@ -25,7 +25,8 @@ button,input { font:inherit; color:var(--ink); background:var(--well); border:1p
 button { cursor:pointer; touch-action:manipulation; }
 button:disabled { opacity:.4; cursor:default; }
 button:focus-visible,input:focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
-#mute { width:52px; padding:0; display:grid; place-items:center; }
+#mute, #fs { width:52px; padding:0; display:grid; place-items:center; }
+#fs .shrink, #fs.on .grow { display:none; } #fs.on .shrink { display:inline; }
 #mute .cross, #mute.off .waves { display:none; } #mute.off .cross { display:inline; } #mute.off { color:var(--mute); }
 .primary { background:var(--ink); border-color:var(--ink); color:var(--bg); font-weight:700; }
 .quiet { background:none; border-color:transparent; color:var(--mute); padding:8px; text-decoration:underline; text-underline-offset:3px; }
@@ -128,10 +129,12 @@ canvas { display:block; width:100%; height:100%; }
 <div class="app">
 <header>
   <div id="status" role="status">Not connected</div>
+  <div id="awake" class="mute" role="status" hidden>This screen may turn off</div>
   <div class="btns">
     <button id="demo" class="quiet">Try with simulated data</button>
     <button id="connect">Connect H808S</button>
     <button id="mute"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z" fill="currentColor"/><path class="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+    <button id="fs" hidden><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="grow" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="shrink" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     <button id="skip" hidden>Skip stage</button>
     <button id="stop" class="primary" hidden>Finish</button>
   </div>
@@ -412,6 +415,7 @@ function finish() {
 function paint(panel, n) { panel.style.background = n < 0 ? '' : n ? COLORS[n - 1] : REST; panel.classList.toggle('hot', n > 0); }
 
 function render() {
+  $('awake').hidden = !(session && noWake);
   const live = fresh();
   if (session && session.mode === 'journey') { renderTrek(); return; }
   if (!session) {
@@ -438,7 +442,7 @@ function render() {
   });
   const metCount = gs.filter((g, k) => spent[k] >= g.min * 60000).length, allMet = metCount === gs.length;
   cues(zone.length, metCount, live);
-  $('say').textContent = !live ? (last && !last.ok && Date.now() - last.t < GAP ? 'Poor skin contact. Wet the electrodes.' : 'No signal. Counting is paused.') : allMet ? 'All goals met.' : mmss(Date.now() - session.start) + ' elapsed' + (noWake ? '. This screen may turn off.' : '');
+  $('say').textContent = !live ? (last && !last.ok && Date.now() - last.t < GAP ? 'Poor skin contact. Wet the electrodes.' : 'No signal. Counting is paused.') : allMet ? 'All goals met.' : mmss(Date.now() - session.start) + ' elapsed';
   // Level gauge lines up with the lanes beside it.
   const track = $('gauge').getBoundingClientRect(); let px = 0;
   if (live) {
@@ -775,7 +779,19 @@ document.addEventListener('visibilitychange', () => { if (session && !document.h
 
 $('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('demo').onclick = toggleDemo; $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('again').onclick = () => { mode = shown.mode || 'buckets'; if (fresh()) { shown = null; start(); } else goHome(); }; $('ageForm').onsubmit = suggest;
 $('resume').onclick = () => { if (demoTimer && !shown.simulated) { stopDemo(); last = null; } session = shown; shown = null; if (session.mode === 'journey') enterTrek(); else enterWork(); };
-$('mBuckets').onclick = () => setMode('buckets'); $('mJourney').onclick = () => setMode('journey'); $('export').onclick = () => exportAll().catch(e => setStatus('Export failed: ' + e.message)); $('clear').onclick = () => clearHistory().catch(e => setStatus('Could not clear history: ' + e.message)); $('skip').onclick = () => nextStage(true);
+$('mBuckets').onclick = () => setMode('buckets'); $('mJourney').onclick = () => setMode('journey'); // Full screen. Staying awake is separate: that is the wake lock above.
+const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function toggleFull() {
+  const d = document, root = d.documentElement;
+  const go = fsOn() ? (d.exitFullscreen || d.webkitExitFullscreen).bind(d) : (root.requestFullscreen || root.webkitRequestFullscreen).bind(root);
+  Promise.resolve(go()).catch(e => setStatus('Full screen was refused: ' + e.message));
+}
+function showFull() { const t = fsOn() ? 'Leave full screen' : 'Full screen'; $('fs').classList.toggle('on', fsOn()); $('fs').setAttribute('aria-label', t); $('fs').title = t; }
+$('fs').hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+$('fs').onclick = toggleFull; showFull();
+['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, showFull));
+
+$('export').onclick = () => exportAll().catch(e => setStatus('Export failed: ' + e.message)); $('clear').onclick = () => clearHistory().catch(e => setStatus('Could not clear history: ' + e.message)); $('skip').onclick = () => nextStage(true);
 $('del').onclick = async () => { if (shown.simulated || confirm('Delete this workout? This cannot be undone.')) { await store('readwrite', o => o.delete(shown.id)); goHome(); } };
 $('full').onpointermove = $('full').onpointerdown = probe; $('full').onpointerleave = unprobe;
 addEventListener('resize', () => { render(); if (!session && !shown) showJourney(); if (shown && shown.mode === 'journey') drawRange($('summit'), shown); if (session && session.mode !== 'journey') drawTrace($('trace'), session, { min: 300000, labels: true }); if (shown) scale = drawTrace($('full'), shown, { labels: true }); if (!session && !shown) drawPast(); });
