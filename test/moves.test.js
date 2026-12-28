@@ -53,6 +53,13 @@ test('a move you added gives way once the list has it', () => {
   assert.equal(allMoves(setup).filter(m => m.id === 'burpees').length, 1);
 });
 
+test('an edit gives way once the list says the same', () => {
+  const { name } = EXERCISES.find(m => m.id === 'burpees');
+  const setup = readSetup({ ...NEW_SETUP, edits: { burpees: { name, link: 'https://example.com' }, gone: { name: 'Gone' } } });
+  assert.deepEqual(setup.edits.burpees, { link: 'https://example.com' });
+  assert.deepEqual(changedMoves(readSetup({ ...NEW_SETUP, edits: { burpees: { name } } })), []);
+});
+
 test('a damaged setup falls back to a new one', () => {
   assert.equal(readSetup({ minutes: 'x' }), NEW_SETUP);
   assert.equal(readSetup(null).minutes, 9);

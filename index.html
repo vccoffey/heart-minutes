@@ -685,12 +685,14 @@ function showCircuit() {
   $('cMinutes').children[1].replaceChildren(String(kit.minutes), el('small', '', `${kit.minutes === 1 ? 'minute' : 'minutes'} at ${journey.lo} or above`));
 }
 function showMoves() {
-  const open = new Set([...$('moves').querySelectorAll('details[open]')].map(d => d.dataset.gear)), moves = allMoves(kit);
+  const open = new Set([...$('moves').querySelectorAll('details[open]')].map(d => d.dataset.gear)), moves = allMoves(kit), at = document.activeElement;
+  const held = $('moves').contains(at) && at.closest('.move') && { id: at.closest('.move').dataset.id, tag: at.tagName };
   $('moves').replaceChildren(...Object.entries({ '': 'No gear', ...GEAR }).map(([gear, name]) => {
     const mine = moves.filter(m => m.gear === gear), box = el('details'), ready = mine.filter(m => m.on && !heldBack(m)).length;
     box.dataset.gear = gear; box.open = open.has(gear);
     box.append(el('summary', '', `${name}: ${gear && !kit.gear.includes(gear) ? 'not checked above' : `${ready} of ${mine.length}`}`), ...mine.map(m => {
       const row = el('div', 'move' + (m.on && !heldBack(m) ? '' : ' off')), c = el('input'), b = el('button'), why = heldBack(m);
+      row.dataset.id = m.id;
       c.type = 'checkbox'; c.checked = m.on; c.setAttribute('aria-label', `Use ${m.name}`);
       c.onchange = () => { setKit(switchMove(kit, m.id, c.checked)); };
       b.append(m.name, el('small', '', m.role.join(', ') + (m.type ? `, ${m.type}` : '') + (why ? `. Not dealt: ${why}` : '')));
@@ -699,7 +701,10 @@ function showMoves() {
     }));
     return box;
   }));
+  if (held) focusMove(held.id, held.tag);
 }
+// Rebuilding the list drops the focus, so put it back.
+function focusMove(id, tag) { const row = [...$('moves').querySelectorAll('.move')].find(r => r.dataset.id === id); if (row) row.querySelector(tag).focus(); }
 let editing = null;
 function editMove(m) {
   editing = m;
@@ -731,12 +736,13 @@ function stepDeck() {
   if (!session || session.mode !== 'circuit') return;
   const events = circuit.step(session, Date.now(), steady(), deck);
   if (events.includes('finished')) { play('done'); finish(); return; }
-  if (events.includes('goal')) play('done');
-  if (events.includes('card')) { newCard(); return; }
-  if (events.includes('side')) play('side');
+  const goal = events.includes('goal');
+  if (events.includes('card')) { newCard(goal ? 'done' : 'card'); return; }
+  if (goal) play('done');
+  else if (events.includes('side')) play('side');
   showDeck();
 }
-function newCard() { closeVideo(); play('card'); save(session); showDeck(); drawDeck(); }
+function newCard(tune = 'card') { closeVideo(); play(tune); save(session); showDeck(); drawDeck(); }
 function showDeck() {
   const s = session, card = circuit.cardOf(s), reading = steady(), live = !!reading, bpm = live ? reading.bpm : null, moves = allMoves(kit), move = moves.find(m => m.id === card.id);
   const { phase } = s, easy = s.lo - 30, aim = { up: `get to ${s.lo}`, hold: `stay in ${s.lo}–${s.hi}`, down: `down to ${easy}` }[card.role];
@@ -748,7 +754,7 @@ function showDeck() {
   $('dkSide').textContent = !move ? 'No exercises available' : card.sides ? `${circuit.sideOf(s) ? 'Second' : 'First'} side, switch in ${Math.ceil((circuit.SIDE - s.cardMs % circuit.SIDE) / 1000)}` : '';
   const coming = circuit.comingUp(s, bpm), next = coming && moves.find(m => m.id === coming.id);
   $('dkNext').textContent = !coming ? 'Last one' : next ? `Next: ${next.name}` : '';
-  $('dkBpm').textContent = live ? bpm : '--'; $('dkAim').textContent = live ? resting ? 'bpm' : aim : 'no signal, paused';
+  $('dkBpm').textContent = live ? bpm : '--'; $('dkAim').textContent = live ? resting ? 'bpm' : aim : resting ? 'no signal, clock running' : 'no signal, paused';
   $('dkTime').textContent = mmss(Math.floor(s.cardMs / 1000) * 1000);
   $('dkLeft').textContent = s.met ? 'Done' : mmss(Math.ceil((s.goal - s.inZone) / 1000) * 1000); $('dkGoal').textContent = s.met ? `${mmss(s.inZone)} at ${s.lo} or above` : `to go at ${s.lo} or above`;
   $('dkFill').style.width = clamp(s.inZone / s.goal, 0, 1) * 100 + '%';
@@ -804,6 +810,7 @@ const KINDS = {
 };
 
 $('addMove').onclick = () => editMove(null); $('edCancel').onclick = () => $('editor').close(); $('edSave').onclick = saveMove;
+$('editor').onclose = () => { if (editing) focusMove(editing.id, 'BUTTON'); };
 $('dkSkip').onclick = () => redeal('skipped'); $('dkKill').onclick = killMove; $('dkShow').onclick = showVideo; $('dkClose').onclick = closeVideo; $('dkBad').onclick = dropLink;
 
 // ---------- After ----------

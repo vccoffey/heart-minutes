@@ -3,11 +3,17 @@ import { EXERCISES, SLIDING_OK } from './exercises.js';
 // What someone has set up for Circuit on this device. Moves are kept as changes, so the list in exercises.js can grow.
 export const NEW_SETUP = { minutes: 9, gear: [], on: {}, edits: {}, added: [] };
 
+// The fields that differ from the list.
+function ownChanges(id, fields) {
+  const listed = EXERCISES.find(m => m.id === id) || {}, same = (a, b) => JSON.stringify(a || '') === JSON.stringify(b || '');
+  return Object.fromEntries(Object.entries(fields).filter(([k, v]) => !same(v, listed[k])));
+}
 export function readSetup(saved) {
   const s = { ...NEW_SETUP, ...saved };
   if (!(Number.isFinite(s.minutes) && s.minutes >= 1 && s.minutes <= 60 && Array.isArray(s.gear) && Array.isArray(s.added) && s.on && s.edits)) return NEW_SETUP;
-  // Once an added move has been copied into exercises.js, that one takes over.
-  return { ...s, added: s.added.filter(a => !EXERCISES.some(m => m.id === a.id)) };
+  // Once a change has been copied into exercises.js, the list takes over.
+  const edits = Object.fromEntries(Object.entries(s.edits).map(([id, e]) => [id, ownChanges(id, e)]).filter(([, e]) => Object.keys(e).length));
+  return { ...s, edits, added: s.added.filter(a => !EXERCISES.some(m => m.id === a.id)) };
 }
 
 export const allMoves = setup => [...EXERCISES.map(m => ({ ...m, ...setup.edits[m.id] })), ...setup.added].map(m => ({ ...m, on: setup.on[m.id] ?? !m.off }));
@@ -24,9 +30,8 @@ export const switchMove = (setup, id, on) => ({ ...setup, on: { ...setup.on, [id
 export function changeMove(setup, id, fields) {
   if (setup.added.some(m => m.id === id)) return { ...setup, added: setup.added.map(m => m.id === id ? { ...m, ...fields } : m) };
   // Keep only what differs, so later changes to the rest of the move still arrive.
-  const listed = EXERCISES.find(m => m.id === id), same = (a, b) => JSON.stringify(a || '') === JSON.stringify(b || '');
-  const mine = Object.entries({ ...setup.edits[id], ...fields }).filter(([k, v]) => !same(v, listed[k])), { [id]: old, ...edits } = setup.edits;
-  return { ...setup, edits: mine.length ? { ...edits, [id]: Object.fromEntries(mine) } : edits };
+  const mine = ownChanges(id, { ...setup.edits[id], ...fields }), { [id]: old, ...edits } = setup.edits;
+  return { ...setup, edits: Object.keys(mine).length ? { ...edits, [id]: mine } : edits };
 }
 export function addMove(setup, fields, random = Math.random) {
   const slug = fields.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'move';
