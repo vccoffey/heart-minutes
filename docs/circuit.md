@@ -82,7 +82,7 @@ version on:
 - the move's `id`, or none for a card with only a target
 - the role it was dealt as
 - when it started and ended
-- how it ended: `heart`, `time`, `goal`, `skipped`, `killed` or `finished`
+- how it ended: `heart`, `time`, `goal`, `skipped`, `killed`, `finished` or `away` (the device slept)
 
 Heart rate is already saved every second. A move's `id` never changes, so renaming
 a move keeps its history. Moves added in the app get their own `id` too.

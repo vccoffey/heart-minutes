@@ -23,8 +23,13 @@ export function newCircuit({ lo, minutes, now, reading, moves, random }) {
 // Returns what happened: 'goal', 'card' (a new one), 'side' (switch) or 'finished'.
 export function step(s, now, reading, moves, random) {
   const dt = now - s.tick, card = cardOf(s), side = sideOf(s), events = [];
+  if (dt > GAP) { // the page was asleep, so carry on as after a break
+    endCard(s, s.tick, 'away');
+    resume(s, now, reading, moves, random);
+    return ['card'];
+  }
   s.tick = now; s.phaseMs += dt; s.cardMs += dt;
-  if (reading && reading.bpm >= s.lo && dt <= GAP) s.inZone += dt;
+  if (reading && reading.bpm >= s.lo) s.inZone += dt;
   if (!s.met && s.inZone >= s.goal) { s.met = true; events.push('goal'); }
   const next = s.cardMs >= (card.sides ? 2 * SIDE : LEAST) && whatNext(s, reading && reading.bpm, s.cardMs >= MOST);
   if (next) {
@@ -56,9 +61,9 @@ function whatNext(s, bpm, timeUp) {
 }
 // What should follow this card if it does its job: { role, id }, or null if the workout ends with it.
 export function comingUp(s, bpm) {
-  const goesTo = !bpm ? bpm : s.phase === 'up' ? Math.max(bpm, s.lo) : s.phase === 'down' && s.run < 2 ? Math.min(bpm, s.lo - RECOVERED) : bpm;
+  const goesTo = !bpm ? bpm : s.phase === 'up' ? Math.max(bpm, s.lo) : s.phase === 'down' && (s.run < 2 || bpm < s.lo) ? Math.min(bpm, s.lo - RECOVERED) : bpm;
   const [phase] = whatNext({ ...s, phaseMs: s.phaseMs - s.cardMs + Math.max(MOST, s.cardMs) }, goesTo, true), role = roleIn(phase);
-  return phase === 'finished' ? null : { role, id: planned(s, role, settledAt(s, bpm)) };
+  return phase === 'finished' ? null : { role, id: planned(s, role, settledAt(s, goesTo)) };
 }
 
 const kindOf = x => x.type || x.id; // a move with no type is a type of its own

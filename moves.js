@@ -5,7 +5,9 @@ export const NEW_SETUP = { minutes: 9, gear: [], on: {}, edits: {}, added: [] };
 
 export function readSetup(saved) {
   const s = { ...NEW_SETUP, ...saved };
-  return Number.isFinite(s.minutes) && s.minutes >= 1 && s.minutes <= 60 && Array.isArray(s.gear) && Array.isArray(s.added) && s.on && s.edits ? s : NEW_SETUP;
+  if (!(Number.isFinite(s.minutes) && s.minutes >= 1 && s.minutes <= 60 && Array.isArray(s.gear) && Array.isArray(s.added) && s.on && s.edits)) return NEW_SETUP;
+  // Once an added move has been copied into exercises.js, that one takes over.
+  return { ...s, added: s.added.filter(a => !EXERCISES.some(m => m.id === a.id)) };
 }
 
 export const allMoves = setup => [...EXERCISES.map(m => ({ ...m, ...setup.edits[m.id] })), ...setup.added].map(m => ({ ...m, on: setup.on[m.id] ?? !m.off }));

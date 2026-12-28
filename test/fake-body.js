@@ -27,6 +27,11 @@ export function runCircuit({ moves, minutes = 9, seed = 1, pull = { up: 172, hol
     },
     skip(how = 'skipped') { redeal(s, now, reading(), moves, how, random); return run; },
     pause(seconds = 60) { finishEarly(s, now); now += seconds * 1000; resume(s, now, reading(), moves, random); return run; },
+    sleep(seconds, wakeAt) {
+      now += seconds * 1000; last = wakeAt ? { t: now, bpm: wakeAt, ok: true } : null;
+      events.push(...step(s, now, reading(), moves, random));
+      return run;
+    },
     get card() { return cardOf(s); },
   };
   return run;

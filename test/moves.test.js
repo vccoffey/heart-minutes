@@ -46,6 +46,13 @@ test('an edit keeps only what differs from the list', () => {
   assert.deepEqual(changeMove(setup, 'burpees', { link: '' }).edits, { burpees: { link: '' } });
 });
 
+test('a move you added gives way once the list has it', () => {
+  const mine = { id: 'mine', name: 'Mine', role: ['up'], gear: '', type: '' };
+  const setup = readSetup({ ...NEW_SETUP, added: [{ ...mine, id: 'burpees' }, mine] });
+  assert.deepEqual(setup.added, [mine]);
+  assert.equal(allMoves(setup).filter(m => m.id === 'burpees').length, 1);
+});
+
 test('a damaged setup falls back to a new one', () => {
   assert.equal(readSetup({ minutes: 'x' }), NEW_SETUP);
   assert.equal(readSetup(null).minutes, 9);

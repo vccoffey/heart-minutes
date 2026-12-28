@@ -194,6 +194,31 @@ test('the card shown as next is the one dealt', () => {
   assert.deepEqual([run.card.role, run.card.id], [next.role, next.id]);
 });
 
+test('a recovery card shows the move you get once recovered', () => {
+  const moves = [...few.filter(m => !m.role.includes('up')), move('catch', 'up', { fresh: true }), move('jump', 'up', { type: 'later' })];
+  const recovering = () => runCircuit({ moves }).run(240, 100).run(30, 165);
+  [recovering().run(40, 120), recovering().run(150, 120)].forEach(run => {
+    assert.equal(run.card.role, 'down');
+    run.s.upcoming.up = { settled: 'catch', not: 'jump' };
+    const next = comingUp(run.s, 120);
+    assert.equal(run.run(60, 110).s.cards.findLast(c => c.role === 'up').id, next.id);
+  });
+});
+
+test('time asleep counts for nothing, and waking deals a new card', () => {
+  const warming = runCircuit({ moves: few }).run(60, 100), at = warming.s.phaseMs;
+  warming.sleep(300, 100);
+  assert.deepEqual([warming.s.phase, warming.s.phaseMs, warming.card.role], ['warm', at, 'down']);
+  const cooling = warm({ minutes: 1 }).run(100, 150);
+  assert.equal(cooling.s.phase, 'cool');
+  assert.ok(!cooling.sleep(600, 100).s.complete);
+  const working = warm().run(20, 130), zone = working.s.inZone;
+  assert.equal(working.sleep(600, 165).card.role, 'down');
+  assert.equal(working.s.inZone, zone);
+  assert.equal(warm().run(20, 130).sleep(600).card.role, 'down');
+  [warming, cooling, working].forEach(({ s }) => s.cards.filter(c => c.end).forEach(c => assert.ok(c.end - c.start <= MOST)));
+});
+
 test('a fresh move is only shown as next while your heart rate is settled', () => {
   const run = runCircuit({ moves: [...few.filter(m => !m.role.includes('up')), move('catch', 'up', { fresh: true }), move('jump', 'up', { type: 'later' })] }).run(239, 100);
   run.s.upcoming.up = { settled: 'catch', not: 'jump' };
