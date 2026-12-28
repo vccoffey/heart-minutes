@@ -44,14 +44,16 @@ nothing, and you keep the same move on waking if it still suits.
 **Buttons**
 
 - **Skip:** not now. Deals another, to suit your heart rate at that moment.
-- **Kill:** never again. Deals another, with Undo for a few seconds.
+- **Kill:** never again. Deals another, with Undo for a few seconds. A tap within a moment
+  of a new card is ignored, so a double tap can't kill a move you haven't seen.
 - **Show me:** plays the example over the card, inside the app, from its start time.
 - **Thumbs down:** beside the example. Drops that link and keeps the move.
 
 ## Choosing a move
 
 - Only moves whose gear is checked, and that have not been killed.
-- Favors the types of movement you have done least. Repeats are fine.
+- Favors the types of movement you have done least. Repeats are fine. A move you
+  skip counts as done, so it doesn't come straight back.
 - `fresh` moves only once your heart rate has settled, 25 beats below the zone. They
   are the release-and-catch and bottoms-up overhead ones. A `fresh` move that is only
   a "hold" is never dealt, and the list says so.

@@ -36,7 +36,7 @@ export function step(s, now, reading, moves, random) {
     endCard(s, now, how);
     if (phase === 'finished') { s.complete = true; return [...events, 'finished']; }
     const blind = phase === 'down' && !bpm && !recoveryDue(s);
-    if (phase !== s.phase) enterPhase(s, phase, blind); else { if (bpm) s.run++; s.blind = s.blind || blind; }
+    if (phase !== s.phase) enterPhase(s, phase, blind); else { s.run++; s.blind = s.blind || blind; }
     deal(s, now, reading, moves, random);
     events.push('card');
   } else if (sideOf(s) !== side) events.push('side');
@@ -90,7 +90,7 @@ function endCard(s, now, how) {
   const card = cardOf(s);
   if (card.end) return;
   card.end = s.away ? s.away.since : now; card.how = how;
-  if (card.id && !['skipped', 'killed', 'away'].includes(how)) s.types[kindOf(card)] = (s.types[kindOf(card)] || 0) + 1;
+  if (card.id && !['killed', 'away'].includes(how)) s.types[kindOf(card)] = (s.types[kindOf(card)] || 0) + 1;
 }
 function deal(s, now, reading, moves, random = Math.random, keep = null) {
   s.away = null;

@@ -760,15 +760,23 @@ function showDeck() {
   $('dkFill').style.width = clamp(s.inZone / s.goal, 0, 1) * 100 + '%';
   $('dkKill').disabled = !move; $('dkShow').hidden = !move || !isLink(move.link || '');
 }
-function redeal(how) { hideUndo(); circuit.redeal(session, Date.now(), steady(), deck, how); newCard(); }
-let undoTimer = null;
-function hideUndo() { clearTimeout(undoTimer); $('dkUndo').hidden = true; }
+function redeal(how) { circuit.redeal(session, Date.now(), steady(), deck, how); newCard(); }
+let undoTimer = null, kills = [];
+function hideUndo() { clearTimeout(undoTimer); kills = []; $('dkUndo').hidden = true; }
+function offerUndo() {
+  if (!kills.length) { hideUndo(); return; }
+  $('dkUndo').textContent = `Undo: keep ${kills.at(-1).name}`; $('dkUndo').hidden = false;
+  clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 8000);
+}
 function killMove() {
-  const s = session, { id } = circuit.cardOf(s), before = kit.on[id], { name } = allMoves(kit).find(m => m.id === id);
-  setKit(switchMove(kit, id, false)); redeal('killed');
-  $('dkUndo').textContent = `Undo: keep ${name}`; $('dkUndo').hidden = false;
-  $('dkUndo').onclick = () => { setKit(switchMove(kit, id, before)); circuit.undoKill(s, id); save(s); hideUndo(); };
-  undoTimer = setTimeout(hideUndo, 8000);
+  const { id, start } = circuit.cardOf(session);
+  if (Date.now() - start < 700) return; // a double tap, or meant for the card before
+  kills.push({ id, name: allMoves(kit).find(m => m.id === id).name, before: kit.on[id] });
+  setKit(switchMove(kit, id, false)); redeal('killed'); offerUndo();
+}
+function undoKill() {
+  const { id, before } = kills.pop();
+  setKit(switchMove(kit, id, before)); circuit.undoKill(session, id); save(session); offerUndo();
 }
 function showVideo() {
   const { link } = allMoves(kit).find(m => m.id === circuit.cardOf(session).id), player = playerFor(link);
@@ -811,7 +819,7 @@ const KINDS = {
 
 $('addMove').onclick = () => editMove(null); $('edCancel').onclick = () => $('editor').close(); $('edSave').onclick = saveMove;
 $('editor').onclose = () => { if (editing) focusMove(editing.id, 'BUTTON'); };
-$('dkSkip').onclick = () => redeal('skipped'); $('dkKill').onclick = killMove; $('dkShow').onclick = showVideo; $('dkClose').onclick = closeVideo; $('dkBad').onclick = dropLink;
+$('dkSkip').onclick = () => redeal('skipped'); $('dkKill').onclick = killMove; $('dkUndo').onclick = undoKill; $('dkShow').onclick = showVideo; $('dkClose').onclick = closeVideo; $('dkBad').onclick = dropLink;
 
 // ---------- After ----------
 let scale = null;

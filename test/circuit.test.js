@@ -256,6 +256,20 @@ test('a recovery earned by two full holds stands, even if the signal drops', () 
   assert.equal(run.run(1, 110).card.role, 'up');
 });
 
+test('a long dropout during a recovery ends with the signal back', () => {
+  const run = warm().run(30, 165).run(600, null);
+  assert.equal(run.card.role, 'down');
+  assert.equal(run.run(1, 130).card.role, 'up');
+});
+
+test('a move you skip waits its turn like one you did', () => {
+  const moves = [...few.filter(m => !m.role.includes('up')), ...['a', 'b', 'c', 'd'].map(t => move(t, 'up', { type: t }))];
+  const run = runCircuit({ moves }).run(240, 100), seen = [run.card.id];
+  for (let i = 0; i < 7; i++) seen.push(run.run(2, 130).skip().card.id);
+  assert.equal(new Set(seen.slice(0, 4)).size, 4);
+  assert.equal(new Set(seen.slice(4)).size, 4);
+});
+
 test('a fresh move is only shown as next while your heart rate is settled', () => {
   const run = runCircuit({ moves: [...few.filter(m => !m.role.includes('up')), move('catch', 'up', { fresh: true }), move('jump', 'up', { type: 'later' })] }).run(239, 100);
   run.s.upcoming.up = { settled: 'catch', not: 'jump' };
