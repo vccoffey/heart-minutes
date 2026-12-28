@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { circuitStats, comingUp, LEAST, MOST, sideOf, undoKill } from '../circuit.js';
+import { circuitStats, comingUp, COOL, LEAST, MOST, sideOf, undoKill } from '../circuit.js';
 import { dealable, NEW_SETUP } from '../moves.js';
 import { runCircuit, seeded } from './fake-body.js';
 
@@ -268,6 +268,24 @@ test('a move you skip waits its turn like one you did', () => {
   for (let i = 0; i < 7; i++) seen.push(run.run(2, 130).skip().card.id);
   assert.equal(new Set(seen.slice(0, 4)).size, 4);
   assert.equal(new Set(seen.slice(4)).size, 4);
+});
+
+test('the warm-up and cool-down end on time, even with a new card', () => {
+  const run = runCircuit({ moves: few, minutes: 1 }).run(230, 100).skip();
+  assert.equal(run.run(9, 100).s.phase, 'warm');
+  assert.equal(run.run(1, 100).card.role, 'up');
+  run.run(90, 150);
+  assert.equal(run.s.phase, 'cool');
+  run.run((COOL - run.s.phaseMs) / 1000 - 5, 100).skip();
+  assert.ok(!run.s.complete);
+  assert.ok(run.run(5, 100).s.complete);
+});
+
+test('the summary counts only moves you did', () => {
+  const run = runCircuit({ moves: few }).run(120, 100).skip().skip().skip('killed').run(20, 100);
+  run.sleep(60, 100).run(10, 100).finish();
+  assert.equal(circuitStats(run.s).moves, 2);
+  assert.equal(circuitStats(runCircuit({ moves: [] }).run(300, 100).finish().s).moves, 0);
 });
 
 test('a fresh move is only shown as next while your heart rate is settled', () => {

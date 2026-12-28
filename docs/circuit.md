@@ -38,6 +38,7 @@ nothing, and you keep the same move on waking if it still suits.
 
 - Shows the move, huge, with its side if it has one, and what comes next.
 - Your heart ends it, never before 30 seconds or after 2 minutes. No rep counts.
+  The one exception: the warm-up and cool-down end on time, whatever the card.
 - One-sided moves switch every 30 seconds, and last at least a minute.
 - Time above the zone counts, as it does in Journey.
 

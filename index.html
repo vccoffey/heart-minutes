@@ -790,9 +790,9 @@ function closeVideo() { $('dkVideo').hidden = true; $('dkVideo').querySelector('
 function dropLink() { setKit(changeMove(kit, circuit.cardOf(session).id, { link: '' })); closeVideo(); showDeck(); }
 
 function showCircuitDone(s) {
-  const { inZone, peak, drop, rises } = circuit.circuitStats(s), names = new Map(allMoves(kit).map(m => [m.id, m.name]));
+  const { moves, inZone, peak, drop, rises } = circuit.circuitStats(s), names = new Map(allMoves(kit).map(m => [m.id, m.name]));
   $('doneTitle').textContent = inZone >= s.goal ? 'Goal met' : `${mmss(inZone)} of ${mmss(s.goal)}`;
-  $('doneSub').textContent = `${mmss(inZone)} at ${s.lo} or above, over ${s.cards.length} ${s.cards.length === 1 ? 'move' : 'moves'}`;
+  $('doneSub').textContent = `${mmss(inZone)} at ${s.lo} or above, over ${moves} ${moves === 1 ? 'move' : 'moves'}`;
   const tile = (label, big, note, fill) => { const r = el('div', 'lane res'), f = el('div', 'fill'); f.style.width = (fill || 0) * 100 + '%'; f.style.background = '#2f6552'; r.append(f, el('div', '', label), el('div', 'big', big), el('div', '', note)); return r; };
   $('results').replaceChildren(
     tile('In the zone', mmss(inZone), `of ${s.goal / 60000} min`, clamp(inZone / s.goal, 0, 1)), tile('Peak', String(peak), drop ? `fell ${drop} in a minute` : 'bpm'),

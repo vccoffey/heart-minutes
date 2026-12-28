@@ -7,6 +7,7 @@ export const SIDE = 30000; // switch sides this often. Both sides get a turn, so
 const RECOVERED = 30, SETTLED = 25; // beats below the zone
 const LAG = 15000; // heart rate shows a move this much later
 
+const LASTS = { warm: WARM, cool: COOL };
 const roleIn = phase => phase === 'warm' || phase === 'cool' ? 'down' : phase;
 export const cardOf = s => s.cards[s.cards.length - 1];
 
@@ -30,7 +31,7 @@ export function step(s, now, reading, moves, random) {
   if (!s.met && s.inZone >= s.goal) { s.met = true; events.push('goal'); }
   const seenAgain = s.blind && bpm && suits(s, bpm);
   if (bpm) s.blind = false;
-  const next = seenAgain && seenAgain !== 'down' ? [seenAgain, 'heart'] : s.cardMs >= (card.sides ? 2 * SIDE : LEAST) && whatNext(s, bpm, s.cardMs >= MOST);
+  const next = seenAgain && seenAgain !== 'down' ? [seenAgain, 'heart'] : (s.cardMs >= (card.sides ? 2 * SIDE : LEAST) || s.phaseMs >= LASTS[s.phase]) && whatNext(s, bpm, s.cardMs >= MOST);
   if (next) {
     const [phase, how] = next;
     endCard(s, now, how);
@@ -149,5 +150,6 @@ export function circuitStats(s) {
     byMove.set(c.id, [...(byMove.get(c.id) || []), peakOf(seen) - seen[0].bpm]);
   });
   const rises = [...byMove].map(([id, list]) => ({ id, rise: Math.round(list.reduce((a, b) => a + b, 0) / list.length) })).filter(x => x.rise > 0).sort((a, b) => b.rise - a.rise);
-  return { inZone: s.inZone, peak: peakOf(s.samples), drop: fallInMinute(s.samples), rises };
+  const moves = s.cards.filter(c => c.id && !['skipped', 'killed', 'away'].includes(c.how)).length;
+  return { moves, inZone: s.inZone, peak: peakOf(s.samples), drop: fallInMinute(s.samples), rises };
 }
