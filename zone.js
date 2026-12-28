@@ -3,6 +3,8 @@ export const GAP = 5000; // a longer silence than this counts for nothing
 // Set from a real recording: heart rate barely moved for 15 s after stopping, then fell up to 2 beats a second.
 export const EDGE = 6;
 
+export const ZONE = 20; // how wide a zone is, in beats
+
 export const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 // Milliseconds spent at or above each rate. Each reading holds until the next one.
@@ -24,3 +26,12 @@ export function place(bpm, lo, hi) {
   if (bpm > hi - EDGE) return { at: 'edge', dir: -1, size: (bpm - hi + EDGE) / EDGE };
   return { at: 'center', dir: 0, size: 0 };
 }
+
+// The biggest fall in heart rate over one minute.
+export function fallInMinute(samples) {
+  const ok = samples.filter(p => p.ok);
+  let fall = 0, j = 0;
+  ok.forEach(p => { while (j < ok.length && ok[j].t < p.t + 60000) j++; if (j < ok.length && ok[j].t < p.t + 65000) fall = Math.max(fall, p.bpm - ok[j].bpm); });
+  return fall;
+}
+export const peakOf = samples => samples.reduce((m, p) => p.ok ? Math.max(m, p.bpm) : m, 0);

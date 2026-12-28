@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { circuitStats } from '../circuit.js';
 import { upgrade } from '../record.js';
+import { runCircuit } from './fake-body.js';
 import { climbMs, planJourney, roundStats, T, totalInZone } from '../journey.js';
 import { runJourney } from './fake-heart.js';
 
@@ -78,4 +80,13 @@ test('a journey saved before the total was kept works it out from its readings',
   const { s } = runJourney().toClimb().hold(150, 60);
   const { inZone, ...saved } = s;
   assert.ok(Math.abs(totalInZone(saved) - inZone) <= 1000);
+});
+
+test('a circuit cut off by the page closing gets an end for its last move', () => {
+  const moves = [{ id: 'jump', name: 'Jump', role: ['up', 'down'], gear: '', type: '' }];
+  const { s } = runCircuit({ moves }).run(240, 100).run(90, 130), saved = structuredClone(s), opened = upgrade(saved);
+  assert.equal(circuitStats(opened).moves, 3);
+  assert.deepEqual([opened.cards.at(-1).end, opened.cards.at(-1).how], [s.tick, 'finished']);
+  assert.equal(saved.cards.at(-1).end, undefined);
+  assert.equal(upgrade(opened), opened);
 });

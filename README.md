@@ -12,6 +12,9 @@ strap live and tracks how long you spend at the heart rates you choose.
 - **Journey:** follow a moving target through a warm-up, one or more climbs with
   rests between them, and a cool-down. Each climb asks you to hold the zone at
   the top for 3 minutes, or longer if you like.
+- **Circuit:** your heart picks the exercise. Moves drive your heart rate into the
+  zone, hold it there and let it recover, until you have your minutes. Check the
+  gear you have, and turn off, edit or add moves.
 
 ## What you need
 
@@ -24,7 +27,8 @@ Wear the strap before you press Connect. It sleeps when it's off your chest.
 ## Your data
 
 Workouts and settings stay in your browser on that device. **Export all** saves
-them as a JSON file. Clearing the browser's data for the site deletes them.
+your workouts, bucket goals, and Journey and Circuit setup as a JSON file.
+Example videos in Circuit play from YouTube. Clearing the browser's data for the site deletes them.
 
 ## Development
 
@@ -32,6 +36,9 @@ There is no build step and nothing to install.
 
 - `index.html`: the page, with its screens, drawing, sound and Bluetooth
 - `journey.js`: the rules of a journey
+- `circuit.js`: the rules of a circuit, explained in [docs/circuit.md](docs/circuit.md)
+- `exercises.js`: the moves a circuit deals from
+- `moves.js`: your own changes to those moves
 - `zone.js`: time in a zone, and where a heart rate sits in it
 - `record.js`: brings workouts saved by older versions up to date
 

@@ -116,6 +116,28 @@ canvas { display:block; width:100%; height:100%; }
 @media (prefers-reduced-motion:no-preference) { #arrow.out { animation:beat 1s ease-in-out infinite; } @keyframes beat { 50% { opacity:.55; } } }
 #summit { height:min(30vh,260px); }
 
+/* Circuit */
+#gear { display:flex; flex-wrap:wrap; gap:8px; }
+.check { display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 16px; border-radius:10px; background:var(--well); cursor:pointer; }
+input[type=checkbox] { width:22px; height:22px; min-height:0; margin:0; padding:0; accent-color:#5cc79b; flex:none; }
+#moves { display:grid; gap:8px; }
+#moves details { border-radius:12px; background:var(--well); } #moves summary { padding:13px 16px; font-weight:600; cursor:pointer; }
+.move { display:flex; align-items:center; gap:12px; padding:0 16px; border-top:1px solid var(--bg); }
+.move button { flex:1; min-width:0; text-align:left; border:0; background:none; padding:8px 0; } .move small { display:block; color:var(--mute); font-size:14px; }
+.move.off button { color:var(--mute); }
+#editor { width:min(520px,calc(100vw - 32px)); color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:16px; padding:20px; } #editor::backdrop { background:rgba(0,0,0,.6); }
+#editor form { display:grid; gap:14px; } #editor label.field { display:grid; gap:6px; } #editor select { font:inherit; color:var(--ink); background:var(--well); border:1px solid var(--line); border-radius:10px; min-height:48px; padding:8px 12px; }
+#deck { flex:1; display:grid; gap:14px; grid-template-rows:minmax(260px,1fr) auto auto minmax(100px,20vh); }
+#dkCard { position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:clamp(6px,1.6vh,16px); padding:clamp(14px,2.4vw,32px); border-radius:16px; background:var(--rest); transition:background .4s; }
+#dkCard.dark { color:var(--bg); }
+#dkRole,#dkSide { font-size:clamp(19px,2.8vw,34px); font-weight:600; line-height:1.2; }
+#dkName { font-size:clamp(38px,9vw,120px); font-weight:800; line-height:1; letter-spacing:-.02em; text-wrap:balance; overflow-wrap:anywhere; } #dkName.long { font-size:clamp(32px,6.4vw,86px); }
+#dkSide b { font-weight:800; } #dkNext { font-size:clamp(17px,2vw,24px); }
+#dkVideo { position:absolute; inset:0; display:flex; flex-direction:column; background:#000; } #dkVideo iframe { flex:1; width:100%; border:0; } #dkVideo .btns { padding:8px; justify-content:space-between; color:var(--ink); }
+.facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.fact { position:relative; overflow:hidden; padding:10px 14px; border-radius:12px; background:var(--well); text-align:center; } .fact b { position:relative; display:block; font-size:clamp(32px,6vw,64px); line-height:1.05; } .fact span { position:relative; color:var(--ink); }
+#dkFill { position:absolute; inset:0 auto 0 0; background:#2f6552; transition:width .8s linear; }
+
 @media (max-width:760px), (orientation:portrait) {
   .stage { grid-template-columns:34px minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(0,5fr) minmax(0,4fr); }
   #tkHr { grid-column:2/-1; } #scale { grid-row:1/3; grid-column:1; }
@@ -141,7 +163,7 @@ canvas { display:block; width:100%; height:100%; }
 
 <main id="setup" style="display:grid;gap:18px">
   <div id="ready" class="now" hidden><div id="readyBpm" class="bpm"></div></div>
-  <div class="btns" style="justify-content:space-between"><div class="modes" role="group" aria-label="Workout type"><button id="mBuckets">Buckets</button><button id="mJourney">Journey</button></div>
+  <div class="btns" style="justify-content:space-between"><div class="modes" role="group" aria-label="Workout type"><button id="mBuckets">Buckets</button><button id="mJourney">Journey</button><button id="mCircuit">Circuit</button></div>
     <div class="btns"><span id="why" class="mute"></span><button id="start" class="primary go">Start</button></div></div>
   <div id="bucketSetup" class="block">
   <h1>Minutes at or above</h1>
@@ -153,6 +175,15 @@ canvas { display:block; width:100%; height:100%; }
     <div class="knobs"><div id="kZone" class="knob"></div><div id="kRounds" class="knob"></div></div>
     <canvas id="preview" role="img" aria-label="The planned journey, one peak per round"></canvas>
     <div id="planText" class="mute"></div>
+  </div>
+  <div id="circuitSetup" class="block" hidden>
+    <h1>Your heart picks the exercise</h1>
+    <div class="knobs"><div id="cZone" class="knob"></div><div id="cMinutes" class="knob"></div></div>
+    <div class="mute">Moves drive your heart rate up into the zone, hold it there, then let it recover, until you have your minutes.</div>
+    <h2>Gear you have here</h2>
+    <div id="gear"></div>
+    <div class="btns" style="justify-content:space-between"><h2>Moves</h2><button id="addMove">Add a move</button></div>
+    <div id="moves"></div>
   </div>
   <div class="btns" style="justify-content:space-between">
     <form id="ageForm" class="age"><label for="age">Age</label><input id="age" type="number" inputmode="numeric" min="10" max="100"><button>Suggest rates</button></form>
@@ -178,6 +209,16 @@ canvas { display:block; width:100%; height:100%; }
   <div class="plot"><canvas id="range" role="img" aria-label="Your progress along the journey"></canvas></div>
 </main>
 
+<main id="deck" hidden>
+  <div id="dkCard">
+    <div id="dkRole"></div><div id="dkName"></div><div id="dkSide"></div><div id="dkNext"></div>
+    <div id="dkVideo" hidden><div class="btns"><button id="dkBad">👎 Bad example</button><button id="dkClose">Close</button></div></div>
+  </div>
+  <div class="facts"><div class="fact"><b id="dkBpm"></b><span id="dkAim"></span></div><div class="fact"><b id="dkTime"></b><span>this move</span></div><div class="fact"><div id="dkFill"></div><b id="dkLeft"></b><span id="dkGoal"></span></div></div>
+  <div class="btns"><button id="dkSkip">Skip</button><button id="dkKill">Kill</button><button id="dkShow">Show me</button><button id="dkUndo" hidden></button></div>
+  <div class="plot"><canvas id="dkTrace" role="img" aria-label="Heart rate and moves during this workout"></canvas></div>
+</main>
+
 <main id="done" hidden>
   <div><h1 id="doneTitle"></h1><div id="doneSub" class="mute" style="font-size:20px;margin-top:6px"></div></div>
   <canvas id="summit" hidden role="img" aria-label="Your heart rate over the planned peaks"></canvas>
@@ -185,11 +226,26 @@ canvas { display:block; width:100%; height:100%; }
   <div><div class="plot"><canvas id="full" role="img" aria-label="Heart rate over the workout"></canvas></div><div id="probe" class="mute" style="margin-top:8px"></div></div>
   <div class="btns"><button id="again" class="primary">Restart</button><button id="resume">Keep going</button><button id="home">Change goals</button><button id="del" class="quiet">Delete workout</button></div>
 </main>
+<dialog id="editor" aria-labelledby="edTitle"><form method="dialog">
+  <h2 id="edTitle"></h2>
+  <label class="field">Name<input id="edName" required maxlength="60"></label>
+  <div><div>What it does to your heart rate</div><div id="edRole" class="btns" style="margin-top:6px"></div></div>
+  <label class="field">Gear<select id="edGear"></select></label>
+  <label class="field">Type of movement<select id="edType"></select></label>
+  <label class="check"><input id="edSides" type="checkbox">Works one side at a time</label>
+  <label class="check"><input id="edFresh" type="checkbox">Only when my heart rate has settled</label>
+  <label class="field">Example link<input id="edLink" inputmode="url" placeholder="https://"></label>
+  <div id="edNote" role="alert"></div>
+  <div class="btns"><button id="edSave" class="primary">Save</button><button type="button" id="edCancel">Cancel</button></div>
+</form></dialog>
 </div>
 
 <script type="module">
-import { GAP, EDGE, clamp, timeAbove } from './zone.js';
-import { ZONE, T, planJourney, newJourney, climbMs, stageMs, bandAt, phaseOf, cueFor, step, skip, climbed, roundStats, totalInZone } from './journey.js';
+import { GAP, EDGE, ZONE, clamp, peakOf, timeAbove } from './zone.js';
+import { T, planJourney, newJourney, climbMs, stageMs, bandAt, phaseOf, cueFor, step, skip, climbed, roundStats, totalInZone } from './journey.js';
+import * as circuit from './circuit.js';
+import { GEAR, TYPES } from './exercises.js';
+import { addMove, allMoves, changedMoves, changeMove, dealable, heldBack, isLink, playerFor, readSetup, switchMove } from './moves.js';
 import { newId, upgrade } from './record.js';
 
 const $ = id => document.getElementById(id);
@@ -201,16 +257,21 @@ let journey = { lo: 140, rounds: 2 }, mode = 'buckets';
 try {
   const j = JSON.parse(localStorage.getItem('journey'));
   if (j && Number.isFinite(j.lo) && j.rounds >= 1 && j.rounds <= 6) journey = j;
-  if (localStorage.getItem('mode') === 'journey') mode = 'journey';
+  if (['journey', 'circuit'].includes(localStorage.getItem('mode'))) mode = localStorage.getItem('mode');
 } catch (e) {}
 
-let goals = loadGoals(), session = null, shown = null, last = null, device = null;
+let kit = readSetup(null);
+try { kit = readSetup(JSON.parse(localStorage.getItem('circuit'))); } catch (e) {}
+let deck = dealable(kit);
+
+let goals = loadGoals(), session = null, shown = null, last = null, lastGood = null, device = null;
 let wantConnection = false, reconnecting = false, wakeLock = null, lastSave = 0, noWake = false;
 
 const setStatus = t => { $('status').textContent = t; };
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const fresh = () => !!last && last.ok && Date.now() - last.t < GAP;
+const recent = p => !!p && Math.abs(Date.now() - p.t) < GAP; // either way, in case the clock is set back
+const fresh = () => recent(last) && last.ok;
 
 // Hard minutes count toward easier goals too, so an easier goal can't be shorter than a harder one.
 // Raising a goal lifts the easier ones with it. Lowering stops at the next harder goal.
@@ -241,11 +302,12 @@ function parseHeartRate(view) {
 
 function onReading({ bpm, contact }) {
   last = { t: Date.now(), bpm, ok: bpm > 0 && contact !== false };
+  if (last.ok) lastGood = last;
   if (session) {
     session.samples.push(last);
     if (last.t - lastSave > 10000) { lastSave = last.t; save(session); }
-    if (session.mode === 'journey') { stepTrek(); return; }
-    drawTrace($('trace'), session, { min: 300000, labels: true });
+    KINDS[session.mode].read();
+    return;
   }
   render();
 }
@@ -257,7 +319,7 @@ function drawTrace(c, s, { min = 0, labels = false, mark = null } = {}) {
   c.width = w * d; c.height = h * d;
   const g = c.getContext('2d'); g.scale(d, d);
   const pts = s.samples.filter(p => p.ok), on = s.bands || s.goals;
-  const left = labels ? 40 : 0, foot = labels ? 24 : 0, top = 6, H = h - foot;
+  const cards = labels && s.cards || [], left = labels ? 40 : 0, foot = labels ? 24 : 0, top = cards.length ? 26 : 6, H = h - foot;
   const lo = pts.reduce((m, p) => Math.min(m, p.bpm - 8), on[0].rate - 30), hi = pts.reduce((m, p) => Math.max(m, p.bpm + 6), on[on.length - 1].rate + 15);
   const span = Math.max(min, pts.length ? pts[pts.length - 1].t - s.start : 0, 1000);
   const x = t => left + (t - s.start) / span * (w - left - 2), y = b => top + (hi - b) / (hi - lo) * (H - top);
@@ -282,6 +344,16 @@ function drawTrace(c, s, { min = 0, labels = false, mark = null } = {}) {
       const tx = x(s.start + m * 60000), text = m + ' min', tw = g.measureText(text).width;
       if (tx + tw <= w) g.fillText(text, tx, h - 9);
     }
+  }
+  if (cards.length) {
+    const names = new Map(allMoves(kit).map(m => [m.id, m.name]));
+    g.font = '600 13px "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif'; g.textBaseline = 'middle';
+    cards.forEach(c => {
+      const x0 = x(c.start), wide = Math.min(w, x(c.end || Math.max(c.start, pts.length ? pts[pts.length - 1].t : 0))) - x0, name = names.get(c.id) || '';
+      if (wide <= 0) return;
+      g.fillStyle = ROLES[c.role].color; g.fillRect(x0, 0, Math.max(1, wide - 1), 4);
+      if (name && g.measureText(name).width < wide - 4) { g.fillStyle = INK; g.fillText(name, x0 + 1, 14); }
+    });
   }
   g.strokeStyle = INK; g.lineWidth = labels ? 2 : 1.2; g.lineJoin = 'round'; g.stroke(line);
   if (mark) { g.fillStyle = INK; g.fillRect(x(mark.t) - 0.5, 0, 1, H); g.beginPath(); g.arc(x(mark.t), y(mark.bpm), 5, 0, 7); g.fill(); }
@@ -333,14 +405,14 @@ function suggest(e) {
   const max = 208 - 0.7 * age;
   [0.6, 0.7, 0.8].forEach((f, i) => { goals[i].rate = Math.round(max * f / 5) * 5; });
   for (let i = 1; i < 3; i++) goals[i].rate = Math.max(goals[i].rate, goals[i - 1].rate + 5);
-  journey.lo = clamp(Math.round(max * 0.8 / 5) * 5, 60, 200); saveJourney(); showJourney();
+  journey.lo = clamp(Math.round(max * 0.8 / 5) * 5, 60, 200); saveJourney(); KINDS[mode].showSetup();
   remember('age', age); saveGoals(); showGoals();
-  $('ageNote').textContent = `Estimated maximum ${Math.round(max)}. Buckets set to 60, 70 and 80% of it, and the journey zone starts at 80%. The estimate can be off by 10 beats or more, so adjust to how it feels.`;
+  $('ageNote').textContent = `Estimated maximum ${Math.round(max)}. Buckets set to 60, 70 and 80% of it, and the zone for Journey and Circuit starts at 80%. The estimate can be off by 10 beats or more, so adjust to how it feels.`;
 }
 
 // ---------- Sound ----------
 // Two notes up: reached a higher rate. Two notes down: fell below one. Four-note run: goal complete.
-const TUNES = { up: [523, 784], down: [523, 349], done: [523, 659, 784, 1047],
+const TUNES = { card: [523, 784], side: [659, 659], up: [523, 784], down: [523, 349], done: [523, 659, 784, 1047],
   edge: [880], back: [659, 659], climb: [392, 523, 784], rest: [523, 392, 262] };
 const SETTLE = 3000; // a crossing must last this long before it sounds
 let audio = null, muted = false, level = null, pending = null, metBefore = null;
@@ -373,7 +445,7 @@ function cues(zones, met, live) {
 }
 
 // ---------- Workout ----------
-function view(id) { ['setup', 'work', 'trek', 'done'].forEach(v => { $(v).hidden = v !== id; $(v).style.display = v === 'setup' && v === id ? 'grid' : ''; }); const going = id === 'work' || id === 'trek'; $('stop').hidden = !going; $('skip').hidden = id !== 'trek'; scrollTo(0, 0); }
+function view(id) { ['setup', 'work', 'trek', 'deck', 'done'].forEach(v => { $(v).hidden = v !== id; $(v).style.display = v === 'setup' && v === id ? 'grid' : ''; }); const going = ['work', 'trek', 'deck'].includes(id); $('stop').hidden = !going; $('skip').hidden = id !== 'trek'; if (id !== 'deck') closeVideo(); scrollTo(0, 0); }
 
 function buildLive() {
   const box = $('live'); box.replaceChildren();
@@ -387,14 +459,14 @@ function buildLive() {
   });
   $('floor').textContent = `Below ${session.goals[0].rate}: resting, nothing counts`;
 }
-function start() {
-  if (mode === 'journey') { startJourney(); return; }
+function startBuckets() {
   session = { id: newId(Date.now()), mode: 'buckets', start: Date.now(), goals: goals.map((g, i) => ({ ...g, i, color: COLORS[i] })).filter(g => g.min > 0), samples: [] };
   lastSave = Date.now(); enterWork();
 }
 function enterWork() { level = pending = metBefore = null; wakeAudio(); buildLive(); view('work'); keepAwake(); render(); drawTrace($('trace'), session, { min: 300000, labels: true }); }
 function finish() {
   const s = session; session = null;
+  if (s.mode === 'circuit') circuit.finishEarly(s, Date.now());
   if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
   if (s.samples.some(p => p.ok)) { save(s); openDone(s, true); } else { goHome(); }
 }
@@ -404,16 +476,15 @@ function paint(panel, n) { panel.style.background = n < 0 ? '' : n ? COLORS[n - 
 
 function render() {
   $('awake').hidden = !(session && noWake);
+  if (session) { KINDS[session.mode].render(); return; }
+  const live = fresh(), can = KINDS[mode].can();
+  $('start').disabled = !live || !can;
+  $('why').textContent = !can ? 'Set at least one goal' : live ? '' : 'Connect to start';
+  $('ready').hidden = !live;
+  if (live) { $('readyBpm').textContent = last.bpm; paint($('ready'), mode === 'buckets' ? goals.filter(g => last.bpm >= g.rate).length : 0); }
+}
+function renderWork() {
   const live = fresh();
-  if (session && session.mode === 'journey') { renderTrek(); return; }
-  if (!session) {
-    const any = mode === 'journey' || goals.some(g => g.min > 0);
-    $('start').disabled = !live || !any;
-    $('why').textContent = !any ? 'Set at least one goal' : live ? '' : 'Connect to start';
-    $('ready').hidden = !live;
-    if (live) { $('readyBpm').textContent = last.bpm; paint($('ready'), mode === 'journey' ? 0 : goals.filter(g => last.bpm >= g.rate).length); }
-    return;
-  }
   const gs = session.goals, spent = timeAbove(session.samples, gs.map(g => g.rate));
   const zone = live ? gs.filter(g => last.bpm >= g.rate) : [], color = zone.length ? zone[zone.length - 1].color : REST;
   $('bpm').textContent = live ? last.bpm : '--';
@@ -430,7 +501,7 @@ function render() {
   });
   const metCount = gs.filter((g, k) => spent[k] >= g.min * 60000).length, allMet = metCount === gs.length;
   cues(zone.length, metCount, live);
-  $('say').textContent = !live ? (last && !last.ok && Date.now() - last.t < GAP ? 'Poor skin contact. Wet the electrodes.' : 'No signal. Counting is paused.') : allMet ? 'All goals met.' : mmss(Date.now() - session.start) + ' elapsed';
+  $('say').textContent = !live ? (recent(last) && !last.ok ? 'Poor skin contact. Wet the electrodes.' : 'No signal. Counting is paused.') : allMet ? 'All goals met.' : mmss(Date.now() - session.start) + ' elapsed';
   // Level gauge lines up with the lanes beside it.
   const track = $('gauge').getBoundingClientRect(); let px = 0;
   if (live) {
@@ -447,15 +518,14 @@ function render() {
 const saveJourney = () => remember('journey', JSON.stringify(journey));
 function setMode(m) { mode = m; remember('mode', m); showMode(); }
 function showMode() {
-  const j = mode === 'journey';
-  $('mBuckets').setAttribute('aria-pressed', !j); $('mJourney').setAttribute('aria-pressed', j);
-  $('bucketSetup').hidden = j; $('journeySetup').hidden = !j;
-  if (j) showJourney();
+  Object.entries(KINDS).forEach(([k, kind]) => { $(kind.button).setAttribute('aria-pressed', k === mode); $(kind.setup).hidden = k !== mode; });
+  KINDS[mode].showSetup();
   render();
 }
+const knob = (box, less, more, fn, step) => { const v = el('div'); $(box).append(stepButton('−', less, fn(-step)), v, stepButton('+', more, fn(step))); };
+const moveZone = d => () => { journey.lo = clamp(journey.lo + d, 60, 200); saveJourney(); KINDS[mode].showSetup(); };
 function buildJourney() {
-  const knob = (box, less, more, fn, step) => { const v = el('div'); $(box).append(stepButton('−', less, fn(-step)), v, stepButton('+', more, fn(step))); };
-  knob('kZone', 'Lower the zone', 'Raise the zone', d => () => { journey.lo = clamp(journey.lo + d, 60, 200); saveJourney(); showJourney(); }, 5);
+  knob('kZone', 'Lower the zone', 'Raise the zone', moveZone, 5);
   knob('kRounds', 'Fewer rounds', 'More rounds', d => () => { journey.rounds = clamp(journey.rounds + d, 1, 6); saveJourney(); showJourney(); }, 1);
 }
 function showJourney() {
@@ -590,6 +660,170 @@ function showSummit(s) {
   drawRange($('summit'), s);
 }
 
+// ---------- Circuit ----------
+const ROLES = { up: { color: COLORS[1], word: 'Drive it up' }, hold: { color: IN, word: 'Hold it there' }, down: { color: REST, word: 'Recover' } };
+const nameOf = card => { const m = allMoves(kit).find(x => x.id === card.id); return m ? m.name : 'no exercise'; };
+function setKit(next) { kit = next; deck = dealable(kit); remember('circuit', JSON.stringify(kit)); showMoves(); }
+
+function buildCircuit() {
+  knob('cZone', 'Lower the zone', 'Raise the zone', moveZone, 5);
+  knob('cMinutes', 'Fewer minutes', 'More minutes', d => () => { setKit({ ...kit, minutes: clamp(kit.minutes + d, 1, 60) }); showCircuit(); }, 1);
+  const check = (text, id) => { const l = el('label', 'check'), c = el('input'); c.type = 'checkbox'; c.value = id; l.append(c, text); return l; };
+  $('gear').replaceChildren(...Object.entries(GEAR).map(([id, name]) => {
+    const l = check(name, id), c = l.firstChild;
+    c.checked = kit.gear.includes(id);
+    c.onchange = () => { setKit({ ...kit, gear: c.checked ? [...kit.gear, id] : kit.gear.filter(g => g !== id) }); };
+    return l;
+  }));
+  $('edRole').append(...Object.entries({ up: 'Drives it up', hold: 'Holds it', down: 'Lets it fall' }).map(([id, text]) => check(text, id)));
+  const option = (value, text) => { const o = el('option', '', text); o.value = value; return o; };
+  $('edGear').append(option('', 'None'), ...Object.entries(GEAR).map(([id, name]) => option(id, name)));
+  $('edType').append(option('', 'Not set'), ...TYPES.map(t => option(t, t)));
+  showMoves();
+}
+function showCircuit() {
+  $('cZone').children[1].replaceChildren(`${journey.lo}–${journey.lo + ZONE}`, el('small', '', 'zone, bpm'));
+  $('cMinutes').children[1].replaceChildren(String(kit.minutes), el('small', '', `${kit.minutes === 1 ? 'minute' : 'minutes'} at ${journey.lo} or above`));
+}
+function showMoves() {
+  const open = new Set([...$('moves').querySelectorAll('details[open]')].map(d => d.dataset.gear)), moves = allMoves(kit), at = document.activeElement;
+  const held = $('moves').contains(at) && at.closest('.move') && { id: at.closest('.move').dataset.id, tag: at.tagName };
+  $('moves').replaceChildren(...Object.entries({ '': 'No gear', ...GEAR }).map(([gear, name]) => {
+    const mine = moves.filter(m => m.gear === gear), box = el('details'), ready = mine.filter(m => m.on && !heldBack(m)).length;
+    box.dataset.gear = gear; box.open = open.has(gear);
+    box.append(el('summary', '', `${name}: ${gear && !kit.gear.includes(gear) ? 'not checked above' : `${ready} of ${mine.length}`}`), ...mine.map(m => {
+      const row = el('div', 'move' + (m.on && !heldBack(m) ? '' : ' off')), c = el('input'), b = el('button'), why = heldBack(m);
+      row.dataset.id = m.id;
+      c.type = 'checkbox'; c.checked = m.on; c.setAttribute('aria-label', `Use ${m.name}`);
+      c.onchange = () => { setKit(switchMove(kit, m.id, c.checked)); };
+      b.append(m.name, el('small', '', m.role.join(', ') + (m.type ? `, ${m.type}` : '') + (why ? `. Not dealt: ${why}` : '')));
+      b.onclick = () => editMove(m);
+      row.append(c, b); return row;
+    }));
+    return box;
+  }));
+  if (held) focusMove(held.id, held.tag);
+}
+// Rebuilding the list drops the focus, so put it back.
+function focusMove(id, tag) { const row = [...$('moves').querySelectorAll('.move')].find(r => r.dataset.id === id); if (row) row.querySelector(tag).focus(); }
+let editing = null;
+function editMove(m) {
+  editing = m;
+  const { name = '', role = [], gear = '', type = '', sides = false, fresh = false, link = '' } = m || {};
+  $('edTitle').textContent = m ? 'Edit move' : 'Add a move'; $('edNote').textContent = '';
+  $('edName').value = name; $('edGear').value = gear; $('edType').value = type; $('edSides').checked = sides; $('edFresh').checked = fresh; $('edLink').value = link;
+  $('edRole').querySelectorAll('input').forEach(c => { c.checked = role.includes(c.value); });
+  $('editor').showModal();
+}
+function saveMove(e) {
+  const role = [...$('edRole').querySelectorAll('input:checked')].map(c => c.value), name = $('edName').value.trim(), link = $('edLink').value.trim();
+  const wrong = !name ? 'Give it a name.' : !role.length ? 'Pick at least one thing it does to your heart rate.' : link && !isLink(link) ? 'The link should start with https://' : '';
+  if (wrong) { e.preventDefault(); $('edNote').textContent = wrong; return; }
+  const fields = { name, role, gear: $('edGear').value, type: $('edType').value, sides: $('edSides').checked, fresh: $('edFresh').checked, link };
+  setKit(editing ? changeMove(kit, editing.id, fields) : addMove(kit, fields));
+}
+
+// One poor-contact reading shouldn't end a card, so this keeps the last good one for as long as a silence may last.
+const steady = () => recent(lastGood) ? lastGood : null;
+function startCircuit() {
+  const now = Date.now();
+  session = { ...circuit.newCircuit({ lo: journey.lo, minutes: kit.minutes, now, reading: last, moves: deck }), id: newId(now) };
+  session.bands = [{ rate: session.lo, color: IN }, { rate: session.hi + 1, color: COLORS[2] }];
+  lastSave = now; enterDeck();
+}
+function enterDeck() { closeVideo(); hideUndo(); wakeAudio(); view('deck'); keepAwake(); showDeck(); drawDeck(); }
+const drawDeck = () => drawTrace($('dkTrace'), session, { min: 300000, labels: true });
+function stepDeck() {
+  if (!session || session.mode !== 'circuit') return;
+  const events = circuit.step(session, Date.now(), steady(), deck);
+  if (events.includes('finished')) { play('done'); finish(); return; }
+  const goal = events.includes('goal');
+  if (events.includes('card')) { newCard(goal ? 'done' : 'card'); return; }
+  if (goal) play('done');
+  else if (events.includes('side')) play('side');
+  showDeck();
+}
+function newCard(tune = 'card') { closeVideo(); play(tune); save(session); showDeck(); drawDeck(); }
+function showDeck() {
+  const s = session, card = circuit.cardOf(s), reading = steady(), live = !!reading, bpm = live ? reading.bpm : null, moves = allMoves(kit), move = moves.find(m => m.id === card.id);
+  const { phase } = s, easy = s.lo - 30, aim = { up: `get to ${s.lo}`, hold: `stay in ${s.lo}–${s.hi}`, down: `down to ${easy}` }[card.role];
+  const resting = phase === 'warm' || phase === 'cool', left = (phase === 'warm' ? circuit.WARM : circuit.COOL) - s.phaseMs;
+  const name = move ? move.name : resting ? 'Move gently' : { up: `Get to ${s.lo}`, hold: `Stay in ${s.lo}–${s.hi}`, down: `Slow down to ${easy}` }[card.role];
+  $('dkCard').style.background = ROLES[card.role].color; $('dkCard').classList.toggle('dark', card.role !== 'down');
+  $('dkRole').textContent = resting ? `${phase === 'warm' ? 'Warm up' : 'Cool down'}, ${mmss(left)} left` : ROLES[card.role].word;
+  $('dkName').textContent = name; $('dkName').classList.toggle('long', name.length > 18);
+  $('dkSide').textContent = !move ? 'No exercises available' : card.sides ? `${circuit.sideOf(s) ? 'Second' : 'First'} side, switch in ${Math.ceil((circuit.SIDE - s.cardMs % circuit.SIDE) / 1000)}` : '';
+  const coming = circuit.comingUp(s, bpm), next = coming && moves.find(m => m.id === coming.id);
+  $('dkNext').textContent = !coming ? 'Last one' : next ? `Next: ${next.name}` : '';
+  $('dkBpm').textContent = live ? bpm : '--'; $('dkAim').textContent = live ? resting ? 'bpm' : aim : resting ? 'no signal, clock running' : 'no signal, paused';
+  $('dkTime').textContent = mmss(Math.floor(s.cardMs / 1000) * 1000);
+  $('dkLeft').textContent = s.met ? 'Done' : mmss(Math.ceil((s.goal - s.inZone) / 1000) * 1000); $('dkGoal').textContent = s.met ? `${mmss(s.inZone)} at ${s.lo} or above` : `to go at ${s.lo} or above`;
+  $('dkFill').style.width = clamp(s.inZone / s.goal, 0, 1) * 100 + '%';
+  $('dkKill').disabled = !move; $('dkShow').hidden = !move || !isLink(move.link || '');
+}
+// A tap on a card this new is a double tap, or was meant for the card before.
+const justDealt = () => Date.now() - circuit.cardOf(session).start < 700;
+function redeal(how) { circuit.redeal(session, Date.now(), steady(), deck, how); newCard(); }
+let undoTimer = null, kills = [];
+function hideUndo() { clearTimeout(undoTimer); kills = []; $('dkUndo').hidden = true; }
+function offerUndo() {
+  if (!kills.length) { hideUndo(); return; }
+  $('dkUndo').textContent = `Undo: keep ${kills.at(-1).name}`; $('dkUndo').hidden = false;
+  clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 8000);
+}
+function killMove() {
+  if (justDealt()) return;
+  const { id } = circuit.cardOf(session);
+  kills.push({ id, name: allMoves(kit).find(m => m.id === id).name, before: kit.on[id] });
+  setKit(switchMove(kit, id, false)); redeal('killed'); offerUndo();
+}
+function undoKill() {
+  const { id, before } = kills.pop();
+  setKit(switchMove(kit, id, before)); circuit.undoKill(session, id); save(session); offerUndo();
+}
+function showVideo() {
+  const { link } = allMoves(kit).find(m => m.id === circuit.cardOf(session).id), player = playerFor(link);
+  if (!player) { open(link, '_blank', 'noopener'); return; }
+  // A new frame each time: changing the address of one adds to the browser's history, and Back would replay a closed video.
+  closeVideo();
+  $('dkVideo').prepend(Object.assign(el('iframe'), { title: 'Example of this move', allow: 'autoplay; encrypted-media; fullscreen', referrerPolicy: 'strict-origin-when-cross-origin', src: player }));
+  $('dkVideo').hidden = false;
+}
+function closeVideo() { $('dkVideo').hidden = true; $('dkVideo').querySelector('iframe')?.remove(); }
+function dropLink() { setKit(changeMove(kit, circuit.cardOf(session).id, { link: '' })); closeVideo(); showDeck(); }
+
+function showCircuitDone(s) {
+  const { moves, inZone, peak, drop, rises } = circuit.circuitStats(s), names = new Map(allMoves(kit).map(m => [m.id, m.name]));
+  $('doneTitle').textContent = inZone >= s.goal ? 'Goal met' : `${mmss(inZone)} of ${mmss(s.goal)}`;
+  $('doneSub').textContent = `${mmss(inZone)} at ${s.lo} or above, over ${moves} ${moves === 1 ? 'move' : 'moves'}`;
+  const tile = (label, big, note, fill) => { const r = el('div', 'lane res'), f = el('div', 'fill'); f.style.width = (fill || 0) * 100 + '%'; f.style.background = '#2f6552'; r.append(f, el('div', '', label), el('div', 'big', big), el('div', '', note)); return r; };
+  $('results').replaceChildren(
+    tile('In the zone', mmss(inZone), `of ${s.goal / 60000} min`, clamp(inZone / s.goal, 0, 1)), tile('Peak', String(peak), drop ? `fell ${drop} in a minute` : 'bpm'),
+    ...rises.slice(0, 3).map((x, i) => tile(i ? 'Also drove you up' : 'Drove you up most', `+${x.rise}`, names.get(x.id) || x.id)));
+}
+
+// What the page needs from each type of workout.
+const KINDS = {
+  buckets: {
+    button: 'mBuckets', setup: 'bucketSetup', showSetup() {}, can: () => goals.some(g => g.min > 0), start: startBuckets, resume: enterWork, render: renderWork,
+    read() { drawTrace($('trace'), session, { min: 300000, labels: true }); render(); },
+    summary: showResults, line(s) { const spent = timeAbove(s.samples, s.goals.map(g => g.rate)); return s.goals.map((g, k) => `${g.rate}+ ${mmss(spent[k])}`).join('   '); },
+  },
+  journey: {
+    button: 'mJourney', setup: 'journeySetup', showSetup: showJourney, can: () => true, start: startJourney, resume: enterTrek, render: renderTrek,
+    read: stepTrek, summary: showSummit, line: s => `Journey: ${climbed(s)} of ${s.rounds} rounds`,
+  },
+  circuit: {
+    button: 'mCircuit', setup: 'circuitSetup', showSetup: showCircuit, can: () => true, start: startCircuit, render() { showDeck(); drawDeck(); },
+    resume() { circuit.resume(session, Date.now(), steady(), deck); enterDeck(); },
+    read: stepDeck, summary: showCircuitDone, line: s => `Circuit: ${mmss(s.inZone)} of ${mmss(s.goal)}`,
+  },
+};
+
+$('addMove').onclick = () => editMove(null); $('edCancel').onclick = () => $('editor').close(); $('edSave').onclick = saveMove;
+$('editor').onclose = () => { if (editing) focusMove(editing.id, 'BUTTON'); };
+$('dkSkip').onclick = () => { if (!justDealt()) redeal('skipped'); }; $('dkKill').onclick = killMove; $('dkUndo').onclick = undoKill; $('dkShow').onclick = showVideo; $('dkClose').onclick = closeVideo; $('dkBad').onclick = dropLink;
+
 // ---------- After ----------
 let scale = null;
 function showResults(s) {
@@ -602,12 +836,12 @@ function showResults(s) {
 }
 function openDone(s, justFinished) {
   shown = s; view('done');
-  const ok = s.samples.filter(p => p.ok), trek = s.mode === 'journey';
-  $('summit').hidden = !trek;
-  $('doneSub').hidden = !trek;
-  if (trek) showSummit(s);
-  else showResults(s);
-  const avg = Math.round(ok.reduce((a, p) => a + p.bpm, 0) / ok.length), peak = ok.reduce((m, p) => Math.max(m, p.bpm), 0);
+  const ok = s.samples.filter(p => p.ok);
+  $('summit').hidden = s.mode !== 'journey';
+  $('doneSub').hidden = s.mode === 'buckets';
+  $('home').textContent = s.mode === 'buckets' ? 'Change goals' : 'Change setup';
+  KINDS[s.mode].summary(s);
+  const avg = Math.round(ok.reduce((a, p) => a + p.bpm, 0) / ok.length), peak = peakOf(ok);
   $('probe').dataset.text = `${new Date(s.start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${s.simulated ? ', simulated' : ''}. Lasted ${mmss(ok[ok.length - 1].t - s.start)}, average ${avg}, peak ${peak}. Touch the graph to read any moment.`;
   $('probe').textContent = $('probe').dataset.text;
   $('resume').hidden = !justFinished || !!s.complete;
@@ -618,7 +852,8 @@ function probe(e) {
   const t = scale.at(e.clientX - $('full').getBoundingClientRect().left);
   const p = shown.samples.filter(p => p.ok).reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a);
   drawTrace($('full'), shown, { labels: true, mark: p });
-  $('probe').textContent = `${p.bpm} bpm at ${mmss(p.t - shown.start)}`;
+  const card = (shown.cards || []).find(c => p.t >= c.start && p.t < (c.end || Infinity));
+  $('probe').textContent = `${p.bpm} bpm at ${mmss(p.t - shown.start)}` + (card ? `, ${nameOf(card)}` : '');
 }
 function unprobe() { if (shown) { drawTrace($('full'), shown, { labels: true }); $('probe').textContent = $('probe').dataset.text; } }
 function goHome() { shown = null; view('setup'); showGoals(); showMode(); renderPast(); }
@@ -636,7 +871,7 @@ async function store(mode, fn) {
 const save = s => store('readwrite', o => o.put(s)).catch(e => setStatus('Could not save this workout: ' + (e && e.message)));
 async function exportAll() {
   const name = `heart-minutes-${new Date().toISOString().slice(0, 10)}.json`;
-  const text = JSON.stringify({ exported: new Date().toISOString(), device: navigator.userAgent, goals, journey, edge: EDGE, workouts: await store('readonly', o => o.getAll()) });
+  const text = JSON.stringify({ exported: new Date().toISOString(), device: navigator.userAgent, goals, journey, circuit: kit, changedMoves: changedMoves(kit), edge: EDGE, workouts: await store('readonly', o => o.getAll()) });
   const file = new File([text], name, { type: 'application/json' });
   const iPad = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (iPad && navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -656,8 +891,8 @@ async function renderPast() {
   try { list = (await store('readonly', o => o.getAll())).filter(s => s.samples.some(p => p.ok)).map(upgrade).sort((a, b) => b.start - a.start); } catch (e) { setStatus('This browser is blocking storage, so workouts won’t be saved.'); return; }
   $('pastBox').hidden = !list.length;
   $('past').replaceChildren(...list.map(s => {
-    const b = el('button', 'old'), c = el('canvas'), trek = s.mode === 'journey', spent = trek ? [] : timeAbove(s.samples, s.goals.map(g => g.rate));
-    b.append(el('span', '', new Date(s.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (s.simulated ? ' (simulated)' : '')), c, el('span', 'mute', trek ? `Journey: ${climbed(s)} of ${s.rounds} rounds` : s.goals.map((g, k) => `${g.rate}+ ${mmss(spent[k])}`).join('   ')));
+    const b = el('button', 'old'), c = el('canvas');
+    b.append(el('span', '', new Date(s.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (s.simulated ? ' (simulated)' : '')), c, el('span', 'mute', KINDS[s.mode].line(s)));
     b.onclick = () => openDone(s, false); b.draw = () => drawTrace(c, s);
     const card = el('div', 'card'), x = el('button', 'x', '×');
     x.setAttribute('aria-label', 'Delete this workout'); x.title = 'Delete';
@@ -689,7 +924,7 @@ async function onDrop() {
   reconnecting = false;
 }
 async function connect() {
-  if (wantConnection) { wantConnection = false; device.gatt.disconnect(); last = null; $('connect').textContent = 'Connect H808S'; setStatus('Disconnected'); render(); return; }
+  if (wantConnection) { wantConnection = false; device.gatt.disconnect(); last = lastGood = null; $('connect').textContent = 'Connect H808S'; setStatus('Disconnected'); render(); return; }
   if (!navigator.bluetooth) { setStatus('This browser can’t use Bluetooth. Open this page in Chrome on a laptop or Android, or in Bluefy on iPad.'); return; }
   try {
     device = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }, { namePrefix: 'H808' }], optionalServices: ['heart_rate'] });
@@ -714,9 +949,9 @@ async function keepAwake() {
 setInterval(keepAwake, 10000); // the browser can drop or refuse it, for example on low battery, so keep asking
 document.addEventListener('visibilitychange', () => { if (session && !document.hidden) { keepAwake(); wakeAudio(); } });
 
-$('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('again').onclick = () => { mode = shown.mode; if (fresh()) { shown = null; start(); } else goHome(); }; $('ageForm').onsubmit = suggest;
-$('resume').onclick = () => { session = shown; shown = null; if (session.mode === 'journey') enterTrek(); else enterWork(); };
-$('mBuckets').onclick = () => setMode('buckets'); $('mJourney').onclick = () => setMode('journey'); // Full screen. Staying awake is separate: that is the wake lock above.
+$('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('start').onclick = () => KINDS[mode].start(); $('stop').onclick = finish; $('home').onclick = goHome; $('again').onclick = () => { mode = shown.mode; if (fresh() && KINDS[mode].can()) { shown = null; KINDS[mode].start(); } else goHome(); }; $('ageForm').onsubmit = suggest;
+$('resume').onclick = () => { session = shown; shown = null; KINDS[session.mode].resume(); };
+Object.entries(KINDS).forEach(([k, kind]) => { $(kind.button).onclick = () => setMode(k); }); // Full screen. Staying awake is separate: that is the wake lock above.
 const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function toggleFull() {
   const d = document, root = d.documentElement;
@@ -731,11 +966,11 @@ $('fs').onclick = toggleFull; showFull();
 $('export').onclick = () => exportAll().catch(e => setStatus('Export failed: ' + e.message)); $('clear').onclick = () => clearHistory().catch(e => setStatus('Could not clear history: ' + e.message)); $('skip').onclick = skipStage;
 $('del').onclick = async () => { if (confirm('Delete this workout? This cannot be undone.')) { await store('readwrite', o => o.delete(shown.id)); goHome(); } };
 $('full').onpointermove = $('full').onpointerdown = probe; $('full').onpointerleave = unprobe;
-addEventListener('resize', () => { render(); if (!session && !shown) showJourney(); if (shown && shown.mode === 'journey') drawRange($('summit'), shown); if (session && session.mode !== 'journey') drawTrace($('trace'), session, { min: 300000, labels: true }); if (shown) scale = drawTrace($('full'), shown, { labels: true }); if (!session && !shown) drawPast(); });
+addEventListener('resize', () => { render(); if (!session && !shown) KINDS[mode].showSetup(); if (shown && shown.mode === 'journey') drawRange($('summit'), shown); if (session && session.mode === 'buckets') drawTrace($('trace'), session, { min: 300000, labels: true }); if (shown) scale = drawTrace($('full'), shown, { labels: true }); if (!session && !shown) drawPast(); });
 try { $('age').value = localStorage.getItem('age') || ''; } catch (e) {}
 setInterval(render, 1000);
-measureFont(); setInterval(stepTrek, 250);
-buildGoals(); buildJourney(); showMode(); renderPast();
+measureFont(); setInterval(() => { stepTrek(); stepDeck(); }, 250);
+buildGoals(); buildJourney(); buildCircuit(); showMode(); renderPast();
 </script>
 </body>
 </html>
