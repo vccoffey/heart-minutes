@@ -288,6 +288,21 @@ test('the summary counts only moves you did', () => {
   assert.equal(circuitStats(runCircuit({ moves: [] }).run(300, 100).finish().s).moves, 0);
 });
 
+test('waking keeps your move even if the strap is slow to report', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const run = runCircuit({ moves: real, seed }).run(240, 100).run(20, 130), { id } = run.card;
+    run.sleep(60).run(8, null);
+    assert.equal(run.card.role, 'down');
+    assert.equal(run.run(1, 130).card.id, id);
+  }
+});
+
+test('a clock set back an hour costs nothing', () => {
+  const run = warm().run(20, 150), { inZone } = run.s;
+  run.sleep(-3600, 150).run(1, 150);
+  assert.ok(run.s.inZone >= inZone && run.s.phaseMs >= 0 && run.s.cardMs >= 0);
+});
+
 test('a fresh move is only shown as next while your heart rate is settled', () => {
   const run = runCircuit({ moves: [...few.filter(m => !m.role.includes('up')), move('catch', 'up', { fresh: true }), move('jump', 'up', { type: 'later' })] }).run(239, 100);
   run.s.upcoming.up = { settled: 'catch', not: 'jump' };

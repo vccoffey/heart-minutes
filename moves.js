@@ -3,10 +3,13 @@ import { EXERCISES, SLIDING_OK } from './exercises.js';
 // What someone has set up for Circuit on this device. Moves are kept as changes, so the list in exercises.js can grow.
 export const NEW_SETUP = { minutes: 9, gear: [], on: {}, edits: {}, added: [] };
 
-// The fields that differ from the list.
-function ownChanges(id, fields) {
+// The fields that differ from the list. bad is a listed link that was rejected, so a new one in the list still shows.
+function ownChanges(id, { bad, ...fields }) {
   const listed = EXERCISES.find(m => m.id === id) || {}, same = (a, b) => JSON.stringify(a || '') === JSON.stringify(b || '');
-  return Object.fromEntries(Object.entries(fields).filter(([k, v]) => !same(v, listed[k])));
+  if ('link' in fields) bad = fields.link ? null : listed.link;
+  if (!fields.link) delete fields.link;
+  const mine = Object.fromEntries(Object.entries(fields).filter(([k, v]) => !same(v, listed[k])));
+  return bad && bad === listed.link ? { ...mine, bad } : mine;
 }
 export function readSetup(saved) {
   const s = { ...NEW_SETUP, ...saved };
@@ -16,7 +19,10 @@ export function readSetup(saved) {
   return { ...s, edits, added: s.added.filter(a => !EXERCISES.some(m => m.id === a.id)) };
 }
 
-export const allMoves = setup => [...EXERCISES.map(m => ({ ...m, ...setup.edits[m.id] })), ...setup.added].map(m => ({ ...m, on: setup.on[m.id] ?? !m.off }));
+export const allMoves = setup => [...EXERCISES.map(m => {
+  const { bad, ...mine } = setup.edits[m.id] || {};
+  return { ...m, ...(bad && { link: '' }), ...mine };
+}), ...setup.added].map(m => ({ ...m, on: setup.on[m.id] ?? !m.off }));
 
 // Why a move that is switched on still won't come up, or '' if it can.
 export function heldBack(move) {

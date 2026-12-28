@@ -30,7 +30,8 @@ export function step(s, now, reading, moves, random) {
   if (reading && reading.bpm >= s.lo) s.inZone += dt;
   if (!s.met && s.inZone >= s.goal) { s.met = true; events.push('goal'); }
   const seenAgain = s.blind && bpm && suits(s, bpm);
-  if (bpm) s.blind = false;
+  const kept = seenAgain && s.kept && s.kept.phase === seenAgain ? s.kept.id : null;
+  if (bpm) { s.blind = false; s.kept = null; }
   const next = seenAgain && seenAgain !== 'down' ? [seenAgain, 'heart'] : (s.cardMs >= (card.sides ? 2 * SIDE : LEAST) || s.phaseMs >= LASTS[s.phase]) && whatNext(s, bpm, s.cardMs >= MOST);
   if (next) {
     const [phase, how] = next;
@@ -38,7 +39,7 @@ export function step(s, now, reading, moves, random) {
     if (phase === 'finished') { s.complete = true; return [...events, 'finished']; }
     const blind = phase === 'down' && !bpm && !recoveryDue(s);
     if (phase !== s.phase) enterPhase(s, phase, blind); else { s.run++; s.blind = s.blind || blind; }
-    deal(s, now, reading, moves, random);
+    deal(s, now, reading, moves, random, kept);
     events.push('card');
   } else if (sideOf(s) !== side) events.push('side');
   return events;
@@ -46,7 +47,7 @@ export function step(s, now, reading, moves, random) {
 
 // The device slept, or the page did. The time away counts for nothing.
 function noticeSleep(s, now) {
-  if (now - s.tick <= GAP) return;
+  if (Math.abs(now - s.tick) <= GAP) return; // a clock set back counts too
   s.away = { since: s.away ? s.away.since : s.tick, woke: now };
   s.tick = now;
 }
@@ -57,6 +58,7 @@ function wake(s, now, reading, moves, random) {
   const { phase } = s, { id } = cardOf(s);
   endCard(s, now, 'away');
   recheck(s, reading);
+  if (s.blind && s.phase !== phase) s.kept = { phase, id }; // for when the strap does report
   deal(s, now, reading, moves, random, s.phase === phase ? id : null);
   return ['card'];
 }

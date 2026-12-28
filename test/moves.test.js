@@ -43,7 +43,6 @@ test('an edit keeps only what differs from the list', () => {
   const setup = changeMove(NEW_SETUP, 'burpees', { ...form, link: 'https://example.com' });
   assert.deepEqual(setup.edits, { burpees: { link: 'https://example.com' } });
   assert.deepEqual(changeMove(setup, 'burpees', form).edits, {});
-  assert.deepEqual(changeMove(setup, 'burpees', { link: '' }).edits, { burpees: { link: '' } });
 });
 
 test('a move you added gives way once the list has it', () => {
@@ -58,6 +57,18 @@ test('an edit gives way once the list says the same', () => {
   const setup = readSetup({ ...NEW_SETUP, edits: { burpees: { name, link: 'https://example.com' }, gone: { name: 'Gone' } } });
   assert.deepEqual(setup.edits.burpees, { link: 'https://example.com' });
   assert.deepEqual(changedMoves(readSetup({ ...NEW_SETUP, edits: { burpees: { name } } })), []);
+});
+
+test('a rejected example stays hidden only until the list has another', () => {
+  const link = s => allMoves(s).find(m => m.id === 'burpees').link, listed = link(NEW_SETUP);
+  const setup = changeMove(NEW_SETUP, 'burpees', { link: '' });
+  assert.equal(link(readSetup(setup)), '');
+  assert.deepEqual(setup.edits, { burpees: { bad: listed } });
+  assert.equal(link(changeMove(setup, 'burpees', { name: 'Slow burpees', link: '' })), '');
+  assert.equal(link(changeMove(setup, 'burpees', { link: 'https://example.com' })), 'https://example.com');
+  assert.equal(link(changeMove(setup, 'burpees', { link: listed })), listed);
+  assert.equal(link(readSetup({ ...setup, edits: { burpees: { bad: 'https://example.com/old' } } })), listed);
+  assert.ok(changedMoves(setup).every(m => m.link === '' && !('bad' in m)));
 });
 
 test('a damaged setup falls back to a new one', () => {
