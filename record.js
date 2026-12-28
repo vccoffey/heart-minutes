@@ -9,7 +9,9 @@ export function upgrade(s) {
   if (s.mode !== 'journey' || s.times) return s;
   // Journeys from before the moving target stored their path as [stage + fraction, bpm].
   const out = { ...s, base: BASE, times: [] }, last = s.stages.length - 1;
-  s.path.filter(Boolean).forEach(([x], i) => { out.times[Math.floor(x)] ??= s.samples[Math.min(i, s.samples.length - 1)]?.t; });
+  // It has a point for each reading with good contact, often after one from just before the start.
+  const points = s.path.filter(Boolean), good = s.samples.filter(p => p.ok), early = Math.max(0, points.length - good.length);
+  points.forEach(([x], i) => { out.times[Math.floor(x)] ??= good[Math.max(0, i - early)]?.t; });
   // They also left time above the zone out of the time held.
   out.log = s.log.map((x, r) => {
     const k = s.stages.findIndex(st => st.round === r + 1), from = out.times[k], to = stageEnd(out, k);

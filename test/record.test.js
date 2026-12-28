@@ -60,6 +60,20 @@ test('an old rest with no signal does not give its round the time of later ones'
   assert.equal(totalInZone(s), 120000);
 });
 
+test('poor contact in an old warm-up does not move the stages after it', () => {
+  const { base, ...plan } = planJourney({ lo: 140, rounds: 1 });
+  // [stage, bpm, seconds, contact]
+  const parts = [[0, 100, 200, true], [0, 100, 100, false], [1, 150, 60, true], [1, 170, 120, true], [2, 150, 30, true]];
+  const readings = parts.flatMap(([at, bpm, n, ok]) => Array.from({ length: n }, () => ({ at, bpm, ok }))).map((p, i) => ({ ...p, t: 1000 + i * 1000 }));
+  const s = upgrade({
+    ...plan, mode: 'journey', start: 0, at: 2, frac: 0.1, log: [{ held: 60000, full: false }],
+    path: [[0, 100], ...readings.filter(p => p.ok).map(p => [p.at + 0.5, p.bpm])], samples: readings,
+  });
+  assert.deepEqual(s.times, [1000, 301000, 481000]);
+  assert.equal(roundStats(s)[0].held, 179000);
+  assert.equal(roundStats(s)[0].over, 119000);
+});
+
 test('a journey saved before the total was kept works it out from its readings', () => {
   const { s } = runJourney().toClimb().hold(150, 60);
   const { inZone, ...saved } = s;
