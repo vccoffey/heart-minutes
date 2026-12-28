@@ -6,6 +6,7 @@ export const newId = now => now + '-' + Math.random().toString(36).slice(2, 8);
 // Bring a saved workout from any earlier version up to the current shape.
 export function upgrade(s) {
   if (!s.mode) return { ...s, mode: 'buckets' };
+  if (s.mode === 'circuit') return closeCard(s);
   if (s.mode !== 'journey' || s.times) return s;
   // Journeys from before the moving target stored their path as [stage + fraction, bpm].
   const out = { ...s, base: BASE, times: [] }, last = s.stages.length - 1;
@@ -21,4 +22,10 @@ export function upgrade(s) {
   out.path = s.path.map(p => { if (!p) return null; const at = Math.min(last, Math.floor(p[0])); return [at, (p[0] % 1) * stageMs(out, at), p[1]]; });
   out.u = (s.frac || 0) * stageMs(out, s.at);
   return out;
+}
+
+// If the page closed during a circuit, its last card was never ended.
+function closeCard(s) {
+  const card = s.cards.at(-1);
+  return card.end ? s : { ...s, cards: [...s.cards.slice(0, -1), { ...card, end: s.away ? s.away.since : s.tick, how: 'finished' }] };
 }

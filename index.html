@@ -761,6 +761,8 @@ function showDeck() {
   $('dkFill').style.width = clamp(s.inZone / s.goal, 0, 1) * 100 + '%';
   $('dkKill').disabled = !move; $('dkShow').hidden = !move || !isLink(move.link || '');
 }
+// A tap on a card this new is a double tap, or was meant for the card before.
+const justDealt = () => Date.now() - circuit.cardOf(session).start < 700;
 function redeal(how) { circuit.redeal(session, Date.now(), steady(), deck, how); newCard(); }
 let undoTimer = null, kills = [];
 function hideUndo() { clearTimeout(undoTimer); kills = []; $('dkUndo').hidden = true; }
@@ -770,8 +772,8 @@ function offerUndo() {
   clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 8000);
 }
 function killMove() {
-  const { id, start } = circuit.cardOf(session);
-  if (Date.now() - start < 700) return; // a double tap, or meant for the card before
+  if (justDealt()) return;
+  const { id } = circuit.cardOf(session);
   kills.push({ id, name: allMoves(kit).find(m => m.id === id).name, before: kit.on[id] });
   setKit(switchMove(kit, id, false)); redeal('killed'); offerUndo();
 }
@@ -820,7 +822,7 @@ const KINDS = {
 
 $('addMove').onclick = () => editMove(null); $('edCancel').onclick = () => $('editor').close(); $('edSave').onclick = saveMove;
 $('editor').onclose = () => { if (editing) focusMove(editing.id, 'BUTTON'); };
-$('dkSkip').onclick = () => redeal('skipped'); $('dkKill').onclick = killMove; $('dkUndo').onclick = undoKill; $('dkShow').onclick = showVideo; $('dkClose').onclick = closeVideo; $('dkBad').onclick = dropLink;
+$('dkSkip').onclick = () => { if (!justDealt()) redeal('skipped'); }; $('dkKill').onclick = killMove; $('dkUndo').onclick = undoKill; $('dkShow').onclick = showVideo; $('dkClose').onclick = closeVideo; $('dkBad').onclick = dropLink;
 
 // ---------- After ----------
 let scale = null;
