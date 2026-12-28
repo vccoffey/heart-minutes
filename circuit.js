@@ -88,12 +88,13 @@ export function comingUp(s, bpm) {
   return phase === 'finished' ? null : { role, id: planned(s, role, settledAt(s, goesTo)) };
 }
 
+const wasDone = c => !!c.id && c.how !== 'skipped' && c.how !== 'killed' && c.end - c.start >= LEAST;
 const kindOf = x => x.type || x.id; // a move with no type is a type of its own
 function endCard(s, now, how) {
   const card = cardOf(s);
   if (card.end) return;
   card.end = s.away ? s.away.since : now; card.how = how;
-  if (card.id && !['killed', 'away'].includes(how)) s.types[kindOf(card)] = (s.types[kindOf(card)] || 0) + 1;
+  if (card.id && how === 'skipped' || wasDone(card)) s.types[kindOf(card)] = (s.types[kindOf(card)] || 0) + 1;
 }
 function deal(s, now, reading, moves, random = Math.random, keep = null) {
   s.away = null;
@@ -152,6 +153,7 @@ export function circuitStats(s) {
     byMove.set(c.id, [...(byMove.get(c.id) || []), peakOf(seen) - seen[0].bpm]);
   });
   const rises = [...byMove].map(([id, list]) => ({ id, rise: Math.round(list.reduce((a, b) => a + b, 0) / list.length) })).filter(x => x.rise > 0).sort((a, b) => b.rise - a.rise);
-  const moves = s.cards.filter(c => c.id && !['skipped', 'killed', 'away'].includes(c.how)).length;
+  // A move dealt again on waking is still the one move.
+  const moves = s.cards.filter((c, i, all) => wasDone(c) && !(i && all[i - 1].how === 'away' && all[i - 1].id === c.id && wasDone(all[i - 1]))).length;
   return { moves, inZone: s.inZone, peak: peakOf(s.samples), drop: fallInMinute(s.samples), rises };
 }

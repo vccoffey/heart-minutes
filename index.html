@@ -270,7 +270,8 @@ let wantConnection = false, reconnecting = false, wakeLock = null, lastSave = 0,
 const setStatus = t => { $('status').textContent = t; };
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const fresh = () => !!last && last.ok && Date.now() - last.t < GAP;
+const recent = p => !!p && Math.abs(Date.now() - p.t) < GAP; // either way, in case the clock is set back
+const fresh = () => recent(last) && last.ok;
 
 // Hard minutes count toward easier goals too, so an easier goal can't be shorter than a harder one.
 // Raising a goal lifts the easier ones with it. Lowering stops at the next harder goal.
@@ -500,7 +501,7 @@ function renderWork() {
   });
   const metCount = gs.filter((g, k) => spent[k] >= g.min * 60000).length, allMet = metCount === gs.length;
   cues(zone.length, metCount, live);
-  $('say').textContent = !live ? (last && !last.ok && Date.now() - last.t < GAP ? 'Poor skin contact. Wet the electrodes.' : 'No signal. Counting is paused.') : allMet ? 'All goals met.' : mmss(Date.now() - session.start) + ' elapsed';
+  $('say').textContent = !live ? (recent(last) && !last.ok ? 'Poor skin contact. Wet the electrodes.' : 'No signal. Counting is paused.') : allMet ? 'All goals met.' : mmss(Date.now() - session.start) + ' elapsed';
   // Level gauge lines up with the lanes beside it.
   const track = $('gauge').getBoundingClientRect(); let px = 0;
   if (live) {
@@ -723,7 +724,7 @@ function saveMove(e) {
 }
 
 // One poor-contact reading shouldn't end a card, so this keeps the last good one for as long as a silence may last.
-const steady = () => lastGood && Date.now() - lastGood.t < GAP ? lastGood : null;
+const steady = () => recent(lastGood) ? lastGood : null;
 function startCircuit() {
   const now = Date.now();
   session = { ...circuit.newCircuit({ lo: journey.lo, minutes: kit.minutes, now, reading: last, moves: deck }), id: newId(now) };

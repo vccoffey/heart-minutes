@@ -282,9 +282,12 @@ test('the warm-up and cool-down end on time, even with a new card', () => {
 });
 
 test('the summary counts only moves you did', () => {
-  const run = runCircuit({ moves: few }).run(120, 100).skip().skip().skip('killed').run(20, 100);
-  run.sleep(60, 100).run(10, 100).finish();
+  const run = runCircuit({ moves: few }).run(120, 100).skip().skip().skip('killed').run(40, 100);
+  run.sleep(60, 100).run(35, 100).sleep(60, 100).run(10, 100).finish();
   assert.equal(circuitStats(run.s).moves, 2);
+  assert.equal(circuitStats(runCircuit({ moves: few }).run(121, 100).finish().s).moves, 1);
+  assert.equal(circuitStats(warm().run(110, 130).sleep(60, 165).run(5, 165).finish().s).moves, 3);
+  assert.deepEqual(runCircuit({ moves: [] }).run(10, 100).skip().s.types, {});
   assert.equal(circuitStats(runCircuit({ moves: [] }).run(300, 100).finish().s).moves, 0);
 });
 

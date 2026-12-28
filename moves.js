@@ -6,7 +6,7 @@ export const NEW_SETUP = { minutes: 9, gear: [], on: {}, edits: {}, added: [] };
 // The fields that differ from the list. bad is a listed link that was rejected, so a new one in the list still shows.
 function ownChanges(id, { bad, ...fields }) {
   const listed = EXERCISES.find(m => m.id === id) || {}, same = (a, b) => JSON.stringify(a || '') === JSON.stringify(b || '');
-  if ('link' in fields) bad = fields.link ? null : listed.link;
+  if ('link' in fields && (!fields.link || fields.link === listed.link)) bad = fields.link ? null : listed.link;
   if (!fields.link) delete fields.link;
   const mine = Object.fromEntries(Object.entries(fields).filter(([k, v]) => !same(v, listed[k])));
   return bad && bad === listed.link ? { ...mine, bad } : mine;
@@ -36,7 +36,9 @@ export const switchMove = (setup, id, on) => ({ ...setup, on: { ...setup.on, [id
 export function changeMove(setup, id, fields) {
   if (setup.added.some(m => m.id === id)) return { ...setup, added: setup.added.map(m => m.id === id ? { ...m, ...fields } : m) };
   // Keep only what differs, so later changes to the rest of the move still arrive.
-  const mine = ownChanges(id, { ...setup.edits[id], ...fields }), { [id]: old, ...edits } = setup.edits;
+  const { [id]: old = {}, ...edits } = setup.edits, next = { ...old, ...fields };
+  if (old.link && !next.link) delete next.link; // back to the listed one
+  const mine = ownChanges(id, next);
   return { ...setup, edits: Object.keys(mine).length ? { ...edits, [id]: mine } : edits };
 }
 export function addMove(setup, fields, random = Math.random) {

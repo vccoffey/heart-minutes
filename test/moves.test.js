@@ -71,6 +71,13 @@ test('a rejected example stays hidden only until the list has another', () => {
   assert.ok(changedMoves(setup).every(m => m.link === '' && !('bad' in m)));
 });
 
+test('rejecting your own example brings back the one in the list', () => {
+  const link = s => allMoves(s).find(m => m.id === 'burpees').link, listed = link(NEW_SETUP);
+  const own = s => changeMove(s, 'burpees', { link: 'https://example.com' }), reject = s => changeMove(s, 'burpees', { link: '' });
+  assert.equal(link(reject(own(NEW_SETUP))), listed);
+  assert.equal(link(readSetup(reject(own(reject(NEW_SETUP))))), '');
+});
+
 test('a damaged setup falls back to a new one', () => {
   assert.equal(readSetup({ minutes: 'x' }), NEW_SETUP);
   assert.equal(readSetup(null).minutes, 9);
