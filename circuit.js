@@ -41,6 +41,7 @@ export function step(s, now, reading, moves, random) {
 // The one rule for what suits you right now. Nothing hard once the goal is met, without a signal, or above the zone.
 const suits = (s, bpm) => s.met ? 'cool' : !bpm || bpm > s.hi ? 'down' : bpm >= s.lo ? 'hold' : 'up';
 const settledAt = (s, bpm) => !!bpm && bpm <= s.lo - SETTLED;
+const recoveredAt = (s, bpm) => !!bpm && bpm <= s.lo - RECOVERED;
 
 // The phase after this card and what ended it, or null to stay on the card.
 function whatNext(s, bpm, timeUp) {
@@ -48,7 +49,7 @@ function whatNext(s, bpm, timeUp) {
   if (phase === 'cool') return s.phaseMs >= COOL ? ['finished', 'time'] : timeUp ? ['cool', 'time'] : null;
   if (phase === 'warm') return s.phaseMs >= WARM ? [fit, 'time'] : timeUp ? ['warm', 'time'] : null;
   if (s.met) return [fit, 'goal'];
-  if (bpm && (phase === 'down' ? bpm <= s.lo - RECOVERED : fit !== phase)) return [fit, 'heart'];
+  if (phase === 'down' ? recoveredAt(s, bpm) : bpm && fit !== phase) return [fit, 'heart'];
   if (!timeUp) return null;
   if (phase === 'hold' && s.run >= 2 || phase === 'down' && s.run < 2) return ['down', 'time'];
   return [fit, 'time'];
@@ -83,14 +84,16 @@ const fits = (moves, role, settled) => moves.filter(m => m.role.includes(role) &
 // One of the moves of the type done least, and not the same move twice in a row if there is another.
 function draw(s, moves, last, random) {
   const others = moves.filter(m => m.id !== last), from = others.length ? others : moves;
-  const done = m => s.types[kindOf(m)] || 0, least = Math.min(...from.map(done)), best = from.filter(m => done(m) === least);
+  const now = cardOf(s), doing = now && !now.end && now.id && kindOf(now); // counts as done by the time the next is dealt
+  const done = m => (s.types[kindOf(m)] || 0) + (kindOf(m) === doing ? 1 : 0), least = Math.min(...from.map(done)), best = from.filter(m => done(m) === least);
   return best[Math.floor(random() * best.length)] || null;
 }
 
 function enterPhase(s, phase) { s.phase = phase; s.phaseMs = 0; s.run = 1; }
 // Before dealing out of turn, move to the phase that suits now.
 function recheck(s, reading) {
-  const phase = s.met || s.phase === 'up' || s.phase === 'hold' ? suits(s, reading && reading.bpm) : s.phase;
+  const bpm = reading && reading.bpm, stay = s.phase === 'warm' || s.phase === 'down' && !recoveredAt(s, bpm);
+  const phase = stay && !s.met ? s.phase : suits(s, bpm);
   if (phase !== s.phase) enterPhase(s, phase);
 }
 // Deal another card out of turn. how is 'skipped' or 'killed'.

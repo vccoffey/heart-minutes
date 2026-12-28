@@ -124,7 +124,10 @@ test('skipping or coming back deals what suits your heart rate now', () => {
     assert.equal(at(bpm).pause(1).card.role, want);
     assert.equal(warm().run(30, 150).run(10, bpm).skip().card.role, want);
   });
-  assert.equal(warm().run(30, 165).run(10, 125).skip().card.role, 'down');
+  const recovering = bpm => warm().run(30, 165).run(10, bpm);
+  assert.equal(recovering(125).skip().card.role, 'down');
+  assert.equal(recovering(110).skip().card.role, 'up');
+  assert.equal(recovering(110).pause(1).card.role, 'up');
 });
 
 // However the buttons are pressed and the heart behaves, a hard move never comes above the zone or without a signal.
@@ -171,6 +174,18 @@ test('with no move for a role the card is empty, with the same limits', () => {
 test('the types done least come first', () => {
   const run = runCircuit({ moves: [move('a', 'down'), move('b', 'down'), move('c', 'down')] }).run(240, null).run(360, null);
   assert.deepEqual(Object.values(run.s.types).sort(), [1, 2, 2]);
+});
+
+test('every card is of a type done least, counting the one before it', () => {
+  const type = id => real.find(m => m.id === id).type;
+  for (let seed = 1; seed <= 20; seed++) {
+    const { s } = runCircuit({ moves: real, seed }).run(3600), counts = {};
+    s.cards.forEach((c, i) => {
+      const from = real.filter(m => m.role.includes(c.role) && !m.fresh && m.id !== s.cards[i - 1]?.id), least = Math.min(...from.map(m => counts[m.type] || 0));
+      assert.equal(counts[type(c.id)] || 0, least, `seed ${seed}, card ${i}`);
+      counts[type(c.id)] = (counts[type(c.id)] || 0) + 1;
+    });
+  }
 });
 
 test('the card shown as next is the one dealt', () => {
