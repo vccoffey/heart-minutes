@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Heart Minutes with a fake strap</title>
+<script type="module">
+// Loads the real app with a fake strap behind Connect, and a slider for its heart rate.
+// Local only: on the live site this would mix fake workouts into real history.
+if (!['localhost', '127.0.0.1'].includes(location.hostname)) document.body.textContent = 'This page only runs locally.';
+else {
+  const page = await (await fetch('../index.html')).text();
+  document.open();
+  document.write(page.replace('<head>', '<head><base href="/"><script src="test/fake-strap.js"><\/script>'));
+  document.close();
+}
+</script>

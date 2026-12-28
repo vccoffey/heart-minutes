@@ -187,16 +187,16 @@ canvas { display:block; width:100%; height:100%; }
 </main>
 </div>
 
-<script>
+<script type="module">
+import { GAP, EDGE, clamp, timeAbove } from './zone.js';
+import { ZONE, T, planJourney, newJourney, climbMs, stageMs, bandAt, phaseOf, cueFor, step, skip, climbed, roundStats, totalInZone } from './journey.js';
+import { newId, upgrade } from './record.js';
+
 const $ = id => document.getElementById(id);
 const COLORS = ['#f2c14e', '#f58a4b', '#f0566a'], REST = '#5b7488', INK = '#f3efe6', MUTE = '#a3b3bf';
-const GAP = 5000; // a longer silence than this counts for nothing
 const DEFAULTS = [{ rate: 100, min: 20 }, { rate: 120, min: 10 }, { rate: 140, min: 5 }];
 
-// Journey. EDGE is the warning band inside each end of the zone, in beats: raise it if arrows come too late.
-// Set from a real recording: heart rate barely moved for 15 s after stopping, then fell up to 2 beats a second.
-const EDGE = 6, ZONE = 20, IN = '#5cc79b';
-const T = { warm: 300000, hold: 180000, stuck: 300000, rest: 180000, cool: 300000 };
+const IN = '#5cc79b';
 let journey = { lo: 140, rounds: 2 }, mode = 'buckets';
 try {
   const j = JSON.parse(localStorage.getItem('journey'));
@@ -208,7 +208,6 @@ let goals = loadGoals(), session = null, shown = null, last = null, device = nul
 let wantConnection = false, reconnecting = false, wakeLock = null, lastSave = 0, noWake = false;
 
 const setStatus = t => { $('status').textContent = t; };
-const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const fresh = () => !!last && last.ok && Date.now() - last.t < GAP;
@@ -235,17 +234,6 @@ const saveGoals = () => remember('goals', JSON.stringify(goals));
 // Below 10 minutes step by 1, from 10 up step by 5.
 const bump = (m, dir) => clamp(dir > 0 ? (m < 10 ? m + 1 : m + 5) : (m <= 10 ? m - 1 : Math.max(10, m - 5)), 0, 180);
 
-// Milliseconds spent at or above each rate. Each reading holds until the next one.
-function timeAbove(samples, rates) {
-  const out = rates.map(() => 0);
-  for (let i = 1; i < samples.length; i++) {
-    const a = samples[i - 1], dt = samples[i].t - a.t;
-    if (!a.ok || dt > GAP) continue;
-    rates.forEach((r, k) => { if (a.bpm >= r) out[k] += dt; });
-  }
-  return out;
-}
-
 function parseHeartRate(view) {
   const flags = view.getUint8(0);
   return { bpm: flags & 1 ? view.getUint16(1, true) : view.getUint8(1), contact: flags & 4 ? !!(flags & 2) : null };
@@ -256,7 +244,8 @@ function onReading({ bpm, contact }) {
   if (session) {
     session.samples.push(last);
     if (last.t - lastSave > 10000) { lastSave = last.t; save(session); }
-    if (session.mode !== 'journey') drawTrace($('trace'), session, { min: 300000, labels: true });
+    if (session.mode === 'journey') { stepTrek(); return; }
+    drawTrace($('trace'), session, { min: 300000, labels: true });
   }
   render();
 }
@@ -400,7 +389,7 @@ function buildLive() {
 }
 function start() {
   if (mode === 'journey') { startJourney(); return; }
-  session = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), start: Date.now(), goals: goals.map((g, i) => ({ ...g, i, color: COLORS[i] })).filter(g => g.min > 0), samples: [] };
+  session = { id: newId(Date.now()), mode: 'buckets', start: Date.now(), goals: goals.map((g, i) => ({ ...g, i, color: COLORS[i] })).filter(g => g.min > 0), samples: [] };
   lastSave = Date.now(); enterWork();
 }
 function enterWork() { level = pending = metBefore = null; wakeAudio(); buildLive(); view('work'); keepAwake(); render(); drawTrace($('trace'), session, { min: 300000, labels: true }); }
@@ -455,27 +444,7 @@ function render() {
 }
 
 // ---------- Journey ----------
-// The target is a moving band, ZONE beats wide, that follows the mountain. Times along it are in ms of plan.
 const saveJourney = () => remember('journey', JSON.stringify(journey));
-const makeStages = n => [{ kind: 'warm' }, ...Array.from({ length: n }, (_, i) => [{ kind: 'effort', round: i + 1 }, { kind: 'rest', round: i + 1 }]).flat().slice(0, -1), { kind: 'cool' }];
-const RISE = 0.5; // beats per second the band climbs before each hold
-// Bottom of the band, in beats relative to the zone, at fractions of each stage.
-const CURVE = {
-  warm: base => [[0, base], [0.35, -40], [0.65, -40], [1, -30]], // up, level, up
-  rest: () => [[0, 0], [0.06, 0], [0.43, -40], [1, -40]],
-  cool: () => [[0, 0], [0.04, 0], [0.3, -45], [0.6, -50], [1, -60]],
-};
-const climbFrom = i => i === 1 ? -30 : -40;
-const climbMs = i => -climbFrom(i) / RISE * 1000;
-const heldIn = (s, i) => { const x = s.log && s.stages[i].round && s.log[s.stages[i].round - 1]; return x ? x.held : 0; };
-const stageMs = (s, i) => s.stages[i].kind === 'effort' ? climbMs(i) + Math.max(T.hold, heldIn(s, i)) : T[s.stages[i].kind];
-function bandAt(s, i, u) {
-  const kind = s.stages[i].kind;
-  if (kind === 'effort') return s.lo + Math.min(0, climbFrom(i) + RISE * u / 1000);
-  const c = CURVE[kind](s.base == null ? -65 : s.base), f = clamp(u / T[kind], 0, 1), k = Math.max(1, c.findIndex(p => f <= p[0])), [a, b] = [c[k - 1], c[k]];
-  return s.lo + a[1] + (b[1] - a[1]) * (f - a[0]) / (b[0] - a[0]);
-}
-
 function setMode(m) { mode = m; remember('mode', m); showMode(); }
 function showMode() {
   const j = mode === 'journey';
@@ -490,7 +459,7 @@ function buildJourney() {
   knob('kRounds', 'Fewer rounds', 'More rounds', d => () => { journey.rounds = clamp(journey.rounds + d, 1, 6); saveJourney(); showJourney(); }, 1);
 }
 function showJourney() {
-  const { lo, rounds } = journey, plan = { lo, stages: makeStages(rounds) };
+  const { lo, rounds } = journey, plan = planJourney(journey);
   $('kZone').children[1].replaceChildren(`${lo}–${lo + ZONE}`, el('small', '', 'zone at the top, bpm'));
   $('kRounds').children[1].replaceChildren(String(rounds), el('small', '', rounds === 1 ? 'round' : 'rounds'));
   $('planText').textContent = `About ${Math.round(plan.stages.reduce((a, _, i) => a + stageMs(plan, i), 0) / 60000)} minutes. Follow the green band. At the top, hold ${lo} or more for ${T.hold / 60000} minutes, or longer if you like.`;
@@ -498,57 +467,30 @@ function showJourney() {
 }
 
 function startJourney() {
-  const { lo, rounds } = journey, now = Date.now();
-  // The band starts around your heart rate now, so you begin on the path.
-  session = { id: now + '-' + Math.random().toString(36).slice(2, 8), mode: 'journey', start: now, lo, hi: lo + ZONE, base: clamp(last.bpm - ZONE / 2 - lo, -85, -42), rounds, stages: makeStages(rounds), at: 0, u: 0, low: 0, reached: false, on: 0, all: 0, times: [now],
-    log: Array.from({ length: rounds }, () => ({ held: 0, peak: 0, full: false })), path: [], bands: [{ rate: lo, color: IN }, { rate: lo + ZONE + 1, color: COLORS[2] }], samples: [] };
+  const now = Date.now();
+  session = { ...newJourney({ ...journey, bpm: last.bpm, now }), id: newId(now) };
+  session.bands = [{ rate: session.lo, color: IN }, { rate: session.hi + 1, color: COLORS[2] }];
   lastSave = now; enterTrek();
 }
 let zoneHeard = null, zoneNew = null;
 function enterTrek() { session.tick = Date.now(); zoneHeard = zoneNew = null; wakeAudio(); view('trek'); keepAwake(); renderTrek(); }
 
-// Where a heart rate sits in a band: size runs 0 to 1 toward the boundary inside it, and with distance outside it.
-function place(bpm, lo, hi) {
-  if (bpm < lo) return { at: 'low', dir: 1, beats: Math.ceil(lo - bpm), size: clamp(0.5 + (lo - bpm) / 60, 0.5, 1) };
-  if (bpm > hi) return { at: 'high', dir: -1, beats: Math.ceil(bpm - hi), size: clamp(0.5 + (bpm - hi) / 30, 0.5, 1) };
-  if (bpm < lo + EDGE) return { at: 'edge', dir: 1, size: (lo + EDGE - bpm) / EDGE };
-  if (bpm > hi - EDGE) return { at: 'edge', dir: -1, size: (bpm - hi + EDGE) / EDGE };
-  return { at: 'center', dir: 0, size: 0 };
-}
-function phaseOf(s) {
-  const st = s.stages[s.at];
-  if (st.kind !== 'effort') return st.kind;
-  return s.log[st.round - 1].full ? 'done' : s.reached ? 'hold' : 'climb';
-}
-// What to tell you now. At the top, more is fine. Once you're resting, less is fine.
-function cueFor(s, bpm) {
-  const lo = Math.round(bandAt(s, s.at, s.u)), z = place(bpm, lo, lo + ZONE), phase = phaseOf(s), free = { at: 'center', dir: 0, size: 0 };
-  if (phase === 'done' || (phase === 'hold' && z.dir < 0) || ((phase === 'rest' || phase === 'cool') && (z.dir > 0 || z.at === 'edge'))) return free;
-  return z;
-}
-
 function stepTrek() {
-  const s = session, now = Date.now();
-  if (!s || s.mode !== 'journey') return;
-  const dt = now - s.tick, few = Math.min(dt, GAP), st = s.stages[s.at], live = fresh();
-  s.tick = now;
-  if (live) { const z = cueFor(s, last.bpm); s.all += few; if (z.at === 'center' || z.at === 'edge') s.on += few; if (st.kind === 'effort' || st.kind === 'warm') zoneSound(z.at); }
-  if (st.kind === 'effort') {
-    const log = s.log[st.round - 1];
-    if (live && last.bpm >= s.lo) {
-      s.reached = true; s.low = 0; log.held += few; s.u = climbMs(s.at) + log.held;
-      if (!log.full && log.held >= T.hold) { log.full = true; play('done'); save(s); }
-    } else if (live) {
-      s.low += few;
-      if (!s.reached) s.u = Math.min(climbMs(s.at), s.u + few);
-      if (s.low >= (log.full ? 4000 : T.stuck)) { nextStage(false); return; } // eased off, or can't get there
-    }
-    if (live) log.peak = Math.max(log.peak, last.bpm);
-  } else {
-    s.u += dt;
-    if (s.u >= T[st.kind]) { nextStage(false); return; }
-  }
+  if (!session || session.mode !== 'journey') return;
+  const live = fresh();
+  if (!react(step(session, Date.now(), live ? last : null))) return;
+  if (live && ['effort', 'warm'].includes(session.stages[session.at].kind)) zoneSound(cueFor(session, last.bpm).at);
+}
+function skipStage() { if (session) react(skip(session, Date.now())); }
+// Play, save and show what the journey just did. False once it is over.
+function react(events) {
+  const s = session;
+  if (events.includes('finished')) { play('done'); finish(); return false; }
+  if (events.includes('climbed')) play('done');
+  if (events.includes('stage')) { zoneHeard = zoneNew = null; play(s.stages[s.at].kind === 'effort' ? 'climb' : 'rest'); }
+  if (events.length) save(s);
   renderTrek();
+  return true;
 }
 function zoneSound(at) {
   if (zoneHeard == null) { zoneHeard = at; return; }
@@ -559,16 +501,6 @@ function zoneSound(at) {
   zoneHeard = at; zoneNew = null;
   if (at === 'low') play('up'); else if (at === 'high') play('down'); else if (wasOut) play('back'); else if (at === 'edge') play('edge');
 }
-function nextStage(skipped) {
-  const s = session;
-  if (!s) return;
-  if (skipped) s.path.push(null);
-  if (s.at === s.stages.length - 1) { s.complete = true; play('done'); finish(); return; }
-  s.at++; s.u = s.low = 0; s.reached = false; s.tick = Date.now(); s.times[s.at] = s.tick; zoneHeard = zoneNew = null;
-  play(s.stages[s.at].kind === 'effort' ? 'climb' : 'rest');
-  save(s); renderTrek();
-}
-
 // Slim outline arrow: near an edge of the band. Solid double chevron: outside it.
 const SLIM = '<path d="M50 92V12M20 42L50 12L80 42" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
 const BOLD = '<path d="M50 2L96 46V68L50 26L4 68V46Z M50 36L96 80V100L50 60L4 100V80Z" fill="currentColor"/>';
@@ -608,7 +540,6 @@ function renderTrek() {
   const a = lo - 20, span = ZONE + 40, pct = v => clamp((v - a) / span * 100, 2, 98) + '%', h = v => v / span * 100 + '%';
   $('zAll').style.bottom = pct(lo); $('zAll').style.height = h(ZONE); $('zMid').style.bottom = pct(lo + EDGE); $('zMid').style.height = h(ZONE - 2 * EDGE);
   $('zNow').style.bottom = pct(live ? bpm : a); $('zNow').hidden = !live;
-  if (live && last.t !== s.pathT) { s.pathT = last.t; s.path.push([s.at, Math.round(s.u), bpm]); }
   drawRange($('range'), s);
 }
 
@@ -618,18 +549,17 @@ function drawRange(c, s) {
   if (!w || !h) return;
   c.width = w * d; c.height = h * d;
   const g = c.getContext('2d'); g.scale(d, d);
-  const { lo, stages } = s, last1 = stages.length - 1, H = h - 24, pad = 9;
+  const { lo, stages } = s, wide = s.hi - lo, last1 = stages.length - 1, H = h - 24, pad = 9;
   const starts = [0]; stages.forEach((_, i) => starts.push(starts[i] + stageMs(s, i)));
   const total = starts[stages.length], X = t => pad + t / total * (w - 2 * pad);
-  // Workouts from before the moving target stored [stage + fraction, bpm].
-  const path = (s.path || []).map(p => !p ? null : p.length === 3 ? { t: starts[p[0]] + Math.min(p[1], stageMs(s, p[0])), b: p[2] } : { t: starts[Math.min(last1, Math.floor(p[0]))] + (p[0] % 1) * stageMs(s, Math.min(last1, Math.floor(p[0]))), b: p[1] });
-  const seen = path.filter(Boolean).map(p => p.b), low = Math.min(lo - 78, lo + (s.base == null ? -65 : s.base) - 10, ...seen.map(b => b - 6)), high = Math.max(lo + ZONE + 14, ...seen.map(b => b + 6));
+  const path = (s.path || []).map(p => p && { t: starts[p[0]] + Math.min(p[1], stageMs(s, p[0])), b: p[2] });
+  const seen = path.filter(Boolean).map(p => p.b), low = Math.min(lo - 78, lo + s.base - 10, ...seen.map(b => b - 6)), high = Math.max(s.hi + 14, ...seen.map(b => b + 6));
   const Y = b => 4 + (high - b) / (high - low) * (H - 4);
   const ridge = []; let i = 0;
   for (let x = pad; x <= w - pad; x += 2) { const t = (x - pad) / (w - 2 * pad) * total; while (i < last1 && t >= starts[i + 1]) i++; ridge.push([x, bandAt(s, i, t - starts[i])]); }
   const shape = (top, bottom) => { const p = new Path2D(); ridge.forEach(([x, b], k) => k ? p.lineTo(x, top(b)) : p.moveTo(x, top(b))); [...ridge].reverse().forEach(([x, b]) => p.lineTo(x, bottom(b))); p.closePath(); return p; };
-  const rock = shape(b => Y(b), () => H), ribbon = shape(b => Y(b + ZONE), b => Y(b));
-  const here = !s.path ? 0 : s.complete ? w : X(starts[s.at] + (s.u == null ? (s.frac || 0) * stageMs(s, s.at) : Math.min(s.u, stageMs(s, s.at))));
+  const rock = shape(b => Y(b), () => H), ribbon = shape(b => Y(b + wide), b => Y(b));
+  const here = !s.path ? 0 : s.complete ? w : X(starts[s.at] + Math.min(s.u, stageMs(s, s.at)));
   [[here, w, '#263746', '#34695a'], [0, here, '#4a6072', IN]].forEach(([x0, x1, rockColor, ribbonColor]) => { g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, h); g.clip(); g.fillStyle = rockColor; g.fill(rock); g.fillStyle = ribbonColor; g.fill(ribbon); g.restore(); });
   g.font = '600 14px "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
   stages.forEach((st, k) => {
@@ -646,28 +576,15 @@ function drawRange(c, s) {
   if (p && !s.complete) { g.beginPath(); g.arc(here, Y(p.b), 8, 0, 7); g.fillStyle = INK; g.fill(); g.lineWidth = 3; g.strokeStyle = '#16222d'; g.stroke(); }
 }
 
-// Credit for each round, from the readings themselves: everything from its climb until the next one starts.
-function roundStats(s) {
-  let times = s.times;
-  if (!times) { times = []; s.path.filter(Boolean).forEach((p, i) => { const k = Math.floor(p[0]), at = s.samples[Math.min(i, s.samples.length - 1)]; if (times[k] == null) times[k] = at.t; }); }
-  return s.log.map((x, r) => {
-    const k = 1 + 2 * r, from = times[k], to = r + 1 < s.rounds && times[k + 2] || Infinity;
-    if (!from) return null;
-    const pts = s.samples.filter(p => p.t >= from && p.t < to), ok = pts.filter(p => p.ok), [hard, over] = timeAbove(pts, [s.lo, s.hi + 1]);
-    let drop = 0, j = 0;
-    ok.forEach(p => { while (j < ok.length && ok[j].t < p.t + 60000) j++; if (j < ok.length && ok[j].t < p.t + 65000) drop = Math.max(drop, p.bpm - ok[j].bpm); });
-    return { hard, over, drop, peak: ok.reduce((m, p) => Math.max(m, p.bpm), 0), full: x.full };
-  });
-}
 function showSummit(s) {
-  const n = s.log.filter(x => x.full).length, stats = roundStats(s), hard = stats.reduce((a, x) => a + (x ? x.hard : 0), 0);
+  const n = climbed(s), stats = roundStats(s);
   $('doneTitle').textContent = n === s.rounds ? (n === 1 ? 'You made the climb' : `All ${n} peaks climbed`) : `${n} of ${s.rounds} peaks climbed`;
-  $('doneSub').textContent = `${mmss(hard)} at ${s.lo} or above` + (s.all ? `, on the path ${Math.round(s.on / s.all * 100)}% of the time` : '');
+  $('doneSub').textContent = `${mmss(totalInZone(s))} at ${s.lo} or above` + (s.all ? `, on the path ${Math.round(s.on / s.all * 100)}% of the time` : '');
   $('results').replaceChildren(...stats.map((x, i) => {
-    const r = el('div', 'lane res'), f = el('div', 'fill'); f.style.width = (x ? clamp(x.hard / T.hold, 0, 1) * 100 : 0) + '%'; f.style.background = '#2f6552';
+    const r = el('div', 'lane res'), f = el('div', 'fill'); f.style.width = (x ? clamp(x.held / T.hold, 0, 1) * 100 : 0) + '%'; f.style.background = '#2f6552';
     r.append(f, el('div', '', `Round ${i + 1}`));
     if (!x) { r.append(el('div', 'big', '0:00'), el('div', '', 'Not started')); return r; }
-    r.append(el('div', 'big', mmss(x.hard)), el('div', '', `at ${s.lo} or above` + (x.over >= 1000 ? `, ${mmss(x.over)} of it above ${s.hi}` : '')), el('div', '', `Peak ${x.peak}` + (x.drop > 0 ? `, then fell ${x.drop} in a minute` : '')));
+    r.append(el('div', 'big', mmss(x.held)), el('div', '', `at ${s.lo} or above` + (x.over >= 1000 ? `, ${mmss(x.over)} of it above ${s.hi}` : '')), el('div', '', `Peak ${x.peak}` + (x.drop > 0 ? `, then fell ${x.drop} in a minute` : '')));
     return r;
   }));
   drawRange($('summit'), s);
@@ -736,11 +653,11 @@ async function clearHistory() {
 }
 async function renderPast() {
   let list;
-  try { list = (await store('readonly', o => o.getAll())).filter(s => s.samples.some(p => p.ok)).sort((a, b) => b.start - a.start); } catch (e) { setStatus('This browser is blocking storage, so workouts won’t be saved.'); return; }
+  try { list = (await store('readonly', o => o.getAll())).map(upgrade).filter(s => s.samples.some(p => p.ok)).sort((a, b) => b.start - a.start); } catch (e) { setStatus('This browser is blocking storage, so workouts won’t be saved.'); return; }
   $('pastBox').hidden = !list.length;
   $('past').replaceChildren(...list.map(s => {
     const b = el('button', 'old'), c = el('canvas'), trek = s.mode === 'journey', spent = trek ? [] : timeAbove(s.samples, s.goals.map(g => g.rate));
-    b.append(el('span', '', new Date(s.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (s.simulated ? ' (simulated)' : '')), c, el('span', 'mute', trek ? `Journey: ${s.log.filter(x => x.full).length} of ${s.rounds} rounds` : s.goals.map((g, k) => `${g.rate}+ ${mmss(spent[k])}`).join('   ')));
+    b.append(el('span', '', new Date(s.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + (s.simulated ? ' (simulated)' : '')), c, el('span', 'mute', trek ? `Journey: ${climbed(s)} of ${s.rounds} rounds` : s.goals.map((g, k) => `${g.rate}+ ${mmss(spent[k])}`).join('   ')));
     b.onclick = () => openDone(s, false); b.draw = () => drawTrace(c, s);
     const card = el('div', 'card'), x = el('button', 'x', '×');
     x.setAttribute('aria-label', 'Delete this workout'); x.title = 'Delete';
@@ -797,7 +714,7 @@ async function keepAwake() {
 setInterval(keepAwake, 10000); // the browser can drop or refuse it, for example on low battery, so keep asking
 document.addEventListener('visibilitychange', () => { if (session && !document.hidden) { keepAwake(); wakeAudio(); } });
 
-$('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('again').onclick = () => { mode = shown.mode || 'buckets'; if (fresh()) { shown = null; start(); } else goHome(); }; $('ageForm').onsubmit = suggest;
+$('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('again').onclick = () => { mode = shown.mode; if (fresh()) { shown = null; start(); } else goHome(); }; $('ageForm').onsubmit = suggest;
 $('resume').onclick = () => { session = shown; shown = null; if (session.mode === 'journey') enterTrek(); else enterWork(); };
 $('mBuckets').onclick = () => setMode('buckets'); $('mJourney').onclick = () => setMode('journey'); // Full screen. Staying awake is separate: that is the wake lock above.
 const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -811,7 +728,7 @@ $('fs').hidden = !(document.documentElement.requestFullscreen || document.docume
 $('fs').onclick = toggleFull; showFull();
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, showFull));
 
-$('export').onclick = () => exportAll().catch(e => setStatus('Export failed: ' + e.message)); $('clear').onclick = () => clearHistory().catch(e => setStatus('Could not clear history: ' + e.message)); $('skip').onclick = () => nextStage(true);
+$('export').onclick = () => exportAll().catch(e => setStatus('Export failed: ' + e.message)); $('clear').onclick = () => clearHistory().catch(e => setStatus('Could not clear history: ' + e.message)); $('skip').onclick = skipStage;
 $('del').onclick = async () => { if (confirm('Delete this workout? This cannot be undone.')) { await store('readwrite', o => o.delete(shown.id)); goHome(); } };
 $('full').onpointermove = $('full').onpointerdown = probe; $('full').onpointerleave = unprobe;
 addEventListener('resize', () => { render(); if (!session && !shown) showJourney(); if (shown && shown.mode === 'journey') drawRange($('summit'), shown); if (session && session.mode !== 'journey') drawTrace($('trace'), session, { min: 300000, labels: true }); if (shown) scale = drawTrace($('full'), shown, { labels: true }); if (!session && !shown) drawPast(); });

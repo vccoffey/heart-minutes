@@ -28,14 +28,24 @@ them as a JSON file. Clearing the browser's data for the site deletes them.
 
 ## Development
 
-The whole app is `index.html`, with no dependencies and no build step. To run it
-locally:
+There is no build step and nothing to install.
+
+- `index.html`: the page, with its screens, drawing, sound and Bluetooth
+- `journey.js`: the rules of a journey
+- `zone.js`: time in a zone, and where a heart rate sits in it
+- `record.js`: brings workouts saved by older versions up to date
+
+To run it locally:
 
 ```sh
-npx http-server -c-1
+npx serve
 ```
 
-Then open http://localhost:8080. Starting a workout needs a connected strap.
+Then open http://localhost:3000. To try it without a strap, open
+http://localhost:3000/test/app and press Connect: a slider at the bottom sets the
+heart rate.
+
+Run the tests with `npm test`. They need the Node version in `.node-version`.
 
 Push with [`gpush`](https://github.com/nitidbit/gpush), not `git push`. It runs the
 checks in `gpushrc.yml`, including a Claude code review, and pushes only if they
