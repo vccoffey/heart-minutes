@@ -1,7 +1,6 @@
-import { GAP, clamp, place, timeAbove } from './zone.js';
+import { GAP, ZONE, clamp, fallInMinute, peakOf, place, timeAbove } from './zone.js';
 
 // The target is a moving band, ZONE beats wide, that follows the mountain. Times along it are in ms of plan.
-export const ZONE = 20;
 export const T = { warm: 300000, hold: 180000, stuck: 300000, rest: 180000, cool: 300000 };
 export const BASE = -65; // where the band starts, in beats relative to the zone, when no heart rate is known
 const EASED = 4000; // this long below the zone after a full hold means you are resting
@@ -99,10 +98,8 @@ export function roundStats(s) {
     const k = s.stages.findIndex(st => st.kind === 'effort' && st.round === r + 1), from = s.times[k];
     if (!from) return null;
     const until = to => s.samples.filter(p => p.t >= from && p.t < to);
-    const [over] = timeAbove(until(stageEnd(s, k)), [s.hi + 1]), ok = until(stageEnd(s, k + 1)).filter(p => p.ok);
-    let drop = 0, j = 0;
-    ok.forEach(p => { while (j < ok.length && ok[j].t < p.t + 60000) j++; if (j < ok.length && ok[j].t < p.t + 65000) drop = Math.max(drop, p.bpm - ok[j].bpm); });
-    return { held, full, over: Math.min(over, held), drop, peak: ok.reduce((m, p) => Math.max(m, p.bpm), 0) };
+    const [over] = timeAbove(until(stageEnd(s, k)), [s.hi + 1]), withRest = until(stageEnd(s, k + 1));
+    return { held, full, over: Math.min(over, held), drop: fallInMinute(withRest), peak: peakOf(withRest) };
   });
 }
 // Time at or above the zone over the whole workout, rests included.

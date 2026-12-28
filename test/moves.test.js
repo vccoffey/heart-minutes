@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EXERCISES, GEAR, TYPES } from '../exercises.js';
+import { addMove, allMoves, changedMoves, changeMove, dealable, heldBack, NEW_SETUP, playerFor, readSetup, switchMove } from '../moves.js';
+
+test('the exercise list is sound', () => {
+  assert.equal(new Set(EXERCISES.map(m => m.id)).size, EXERCISES.length);
+  EXERCISES.forEach(m => {
+    assert.ok(m.name && m.role.length && m.role.every(r => ['up', 'hold', 'down'].includes(r)), m.id);
+    assert.ok(TYPES.includes(m.type) && (m.gear === '' || GEAR[m.gear]), m.id);
+    assert.ok(!m.link || playerFor(m.link), m.id);
+  });
+});
+
+test('only moves with checked gear that are switched on are dealt', () => {
+  const ids = setup => dealable(setup).map(m => m.id);
+  assert.ok(ids(NEW_SETUP).includes('burpees'));
+  ['fast-rope', 'handstand', 'skater-jumps'].forEach(id => assert.ok(!ids(NEW_SETUP).includes(id), id));
+  assert.ok(ids({ ...NEW_SETUP, gear: ['rope'] }).includes('fast-rope'));
+  assert.ok(ids(switchMove(NEW_SETUP, 'handstand', true)).includes('handstand'));
+  assert.ok(!ids(switchMove(NEW_SETUP, 'burpees', false)).includes('burpees'));
+});
+
+test('a fresh move that is only a hold says why it is never dealt', () => {
+  const move = allMoves(NEW_SETUP).find(m => m.id === 'figure-8-catches');
+  assert.match(heldBack(move), /settled/);
+});
+
+test('changes keep the id, and added moves get their own', () => {
+  let setup = changeMove(NEW_SETUP, 'burpees', { name: 'Burpees, slow' });
+  setup = addMove(setup, { name: 'Wall sit!', role: ['hold'] });
+  const { id } = setup.added[0];
+  assert.match(id, /^wall-sit-\w+$/);
+  setup = changeMove(setup, id, { name: 'Wall sit, long' });
+  assert.deepEqual(changedMoves(setup).map(m => m.name), ['Burpees, slow', 'Wall sit, long']);
+  assert.ok(dealable(setup).some(m => m.id === id));
+});
+
+test('a damaged setup falls back to a new one', () => {
+  assert.equal(readSetup({ minutes: 'x' }), NEW_SETUP);
+  assert.equal(readSetup(null).minutes, 9);
+});
+
+test('YouTube links play inside the app from their start time', () => {
+  const start = link => { const p = playerFor(link); return p && [p.match(/embed\/([\w-]+)/)[1], p.match(/start=(\d+)/)[1]]; };
+  assert.deepEqual(start('https://www.youtube.com/watch?v=pQ37y0kj2BM&t=56s'), ['pQ37y0kj2BM', '56']);
+  assert.deepEqual(start('https://youtu.be/pQ37y0kj2BM?t=1m5s'), ['pQ37y0kj2BM', '65']);
+  assert.deepEqual(start('https://youtube.com/shorts/pQ37y0kj2BM'), ['pQ37y0kj2BM', '0']);
+  assert.equal(playerFor('https://example.com/watch?v=pQ37y0kj2BM'), null);
+  assert.equal(playerFor('javascript:alert(1)'), null);
+});

@@ -1,7 +1,7 @@
 # Circuit
 
-A planned third workout type, beside Buckets and Journey. Not built yet. The
-moves are in [`exercises.js`](../exercises.js).
+The third workout type, beside Buckets and Journey. The rules are in
+[`circuit.js`](../circuit.js) and the moves in [`exercises.js`](../exercises.js).
 
 **The idea:** your heart picks the exercise. The app deals a move, watches what
 your heart rate does, and deals the next one to suit.
@@ -24,16 +24,24 @@ In gym terms, it is heart-rate-regulated circuit training with active recovery.
 | hold | you are in the zone | keep it there, for one or two cards |
 | down | it is time to recover | let it fall to about 110 |
 
+An "up" ends in the zone, or goes straight to "down" above it. A "hold" ends above
+the zone (then "down"), below it (then "up"), or after two full cards (then "down").
+A "down" ends 30 beats below the zone, or after two full cards. What follows the
+warm-up or two full "down" cards depends on where your heart rate is then, so an "up"
+is only ever dealt below the zone.
+
+Without a signal no minutes count, and only "down" moves are dealt.
+
 ## A card
 
 - Shows the move, huge, with its side if it has one, and what comes next.
 - Your heart ends it, never before 30 seconds or after 2 minutes. No rep counts.
-- One-sided moves say when to switch sides.
+- One-sided moves switch every 30 seconds, and last at least a minute.
 - Time above the zone counts, as it does in Journey.
 
 **Buttons**
 
-- **Skip:** not now. Deals another.
+- **Skip:** not now. Deals another, to suit your heart rate at that moment.
 - **Kill:** never again. Deals another, with Undo for a few seconds.
 - **Show me:** plays the example over the card, inside the app, from its start time.
 - **Thumbs down:** beside the example. Drops that link and keeps the move.
@@ -42,7 +50,9 @@ In gym terms, it is heart-rate-regulated circuit training with active recovery.
 
 - Only moves whose gear is checked, and that have not been killed.
 - Favors the types of movement you have done least. Repeats are fine.
-- `fresh` moves only once your heart rate has settled.
+- `fresh` moves only once your heart rate has settled, 25 beats below the zone. They
+  are the release-and-catch and bottoms-up overhead ones. A `fresh` move that is only
+  a "hold" is never dealt, and the list says so.
 - `slides` moves only when `SLIDING_OK` is true.
 - If nothing is left for a role, the card shows the heart rate target and "no
   exercises available", with the same time limits.
@@ -61,7 +71,7 @@ into `exercises.js` for every device.
 
 - The heart rate graph with the moves marked on it.
 - Minutes in the zone, peak, and the drop in a minute.
-- Which moves drove your heart rate up most.
+- Which "up" moves drove your heart rate up most.
 
 ## Learning the roles
 
@@ -72,8 +82,7 @@ version on:
 - the move's `id`, or none for a card with only a target
 - the role it was dealt as
 - when it started and ended
-- how it ended: by heart rate, at 2 minutes, skipped, killed, or by the workout
-  finishing
+- how it ended: `heart`, `time`, `goal`, `skipped`, `killed` or `finished`
 
 Heart rate is already saved every second. A move's `id` never changes, so renaming
 a move keeps its history. Moves added in the app get their own `id` too.

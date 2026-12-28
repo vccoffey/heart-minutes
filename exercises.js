@@ -5,7 +5,7 @@
 // gear   '' for none, or a key from GEAR
 // type   the kind of movement, so a workout stays balanced
 // sides  true if it works one side at a time
-// fresh  true if it is only dealt once your heart rate has settled: overhead, over your face, or upside down
+// fresh  true if it is only dealt once your heart rate has settled: release and catch, or bottoms-up overhead
 // slides true if it would push a rug around on a hard floor
 // off    true if it stays out until you turn it on
 // link   an example. YouTube links can start at a time: &t=56s
@@ -94,11 +94,11 @@ export const EXERCISES = [
   { id: 'bird-dog', name: 'Bird dog', role: ['down'], gear: '', type: 'balance', link: yt('KA0ekfSePrQ') },
 
   // ---------- No gear: skills, out until you turn them on ----------
-  { id: 'backwards-rolls', name: 'Backwards rolls', role: ['down'], gear: '', type: 'core', fresh: true, off: true, link: mixed(1030) },
-  { id: 'bridge-push-ups', name: 'Bridge push-ups', role: ['down'], gear: '', type: 'push', fresh: true, off: true, link: mixed(1290) },
-  { id: 'windmill-spins', name: 'Windmill spins', role: ['hold'], gear: '', type: 'rotation', fresh: true, off: true, link: mixed(1485) },
-  { id: 'handstand', name: 'Handstand', role: ['down'], gear: '', type: 'balance', fresh: true, off: true, link: mixed(1550) },
-  { id: 'headstand', name: 'Headstand', role: ['down'], gear: '', type: 'balance', fresh: true, off: true, link: mixed(1615) },
+  { id: 'backwards-rolls', name: 'Backwards rolls', role: ['down'], gear: '', type: 'core', off: true, link: mixed(1030) },
+  { id: 'bridge-push-ups', name: 'Bridge push-ups', role: ['down'], gear: '', type: 'push', off: true, link: mixed(1290) },
+  { id: 'windmill-spins', name: 'Windmill spins', role: ['hold'], gear: '', type: 'rotation', off: true, link: mixed(1485) },
+  { id: 'handstand', name: 'Handstand', role: ['down'], gear: '', type: 'balance', off: true, link: mixed(1550) },
+  { id: 'headstand', name: 'Headstand', role: ['down'], gear: '', type: 'balance', off: true, link: mixed(1615) },
 
   // ---------- Jump rope ----------
   { id: 'fast-rope', name: 'Fast rope', role: ['up'], gear: 'rope', type: 'jump' },
@@ -111,32 +111,32 @@ export const EXERCISES = [
   { id: 'hand-to-hand-swing', name: 'Hand-to-hand swing', role: ['up', 'hold'], gear: 'kettlebell', type: 'hinge', link: yt('UtHA6eJMf3I') },
   { id: 'high-pull', name: 'High pull', role: ['up'], gear: 'kettlebell', type: 'row', link: yt('m_6T7NpJj3s') },
   { id: 'lateral-swing', name: 'Lateral swing', role: ['up'], gear: 'kettlebell', type: 'side to side', sides: true, link: yt('api9BRUZ9lM') },
-  { id: 'snatch', name: 'Snatch', role: ['up'], gear: 'kettlebell', type: 'hinge', sides: true, fresh: true, link: yt('2Dco18Qq09o') },
+  { id: 'snatch', name: 'Snatch', role: ['up'], gear: 'kettlebell', type: 'hinge', sides: true, link: yt('2Dco18Qq09o') },
   { id: 'switch-snatch', name: 'Switch snatch', role: ['up'], gear: 'kettlebell', type: 'hinge', fresh: true, link: bell(1150) },
-  { id: 'kettlebell-thruster', name: 'Kettlebell thruster', role: ['up'], gear: 'kettlebell', type: 'squat', sides: true, fresh: true, link: yt('n7jEYoIU9Zs') },
+  { id: 'kettlebell-thruster', name: 'Kettlebell thruster', role: ['up'], gear: 'kettlebell', type: 'squat', sides: true, link: yt('n7jEYoIU9Zs') },
   { id: 'clean', name: 'Clean', role: ['hold'], gear: 'kettlebell', type: 'hinge', sides: true, link: yt('MYpz7OykS7I') },
-  { id: 'clean-and-press', name: 'Clean and press', role: ['hold'], gear: 'kettlebell', type: 'push', sides: true, fresh: true, link: yt('SSxB3m5qRas') },
+  { id: 'clean-and-press', name: 'Clean and press', role: ['hold'], gear: 'kettlebell', type: 'push', sides: true, link: yt('SSxB3m5qRas') },
   { id: 'goblet-squat', name: 'Goblet squat', role: ['hold'], gear: 'kettlebell', type: 'squat', link: yt('2iIKil6wK1E') },
   { id: 'kettlebell-cossack-squat', name: 'Kettlebell Cossack squat', role: ['hold'], gear: 'kettlebell', type: 'side to side', link: yt('JUMdHm0VWBQ') },
   { id: 'one-arm-kettlebell-row', name: 'One-arm kettlebell row', role: ['hold'], gear: 'kettlebell', type: 'row', sides: true, link: yt('tkPiy-pnO-4') },
-  { id: 'figure-8-catches', name: 'Figure 8 catches', role: ['hold'], gear: 'kettlebell', type: 'rotation', link: bell(320) },
+  { id: 'figure-8-catches', name: 'Figure 8 catches', role: ['hold'], gear: 'kettlebell', type: 'rotation', fresh: true, link: bell(320) },
   { id: 'figure-four-get-ups', name: 'Figure-four get-ups', role: ['hold'], gear: 'kettlebell', type: 'squat', link: bell(1037) },
   { id: 'kettlebell-floor-press', name: 'Kettlebell floor press', role: ['hold'], gear: 'kettlebell', type: 'push', sides: true, link: yt('P_ijh09h23s') },
-  { id: 'turkish-get-up', name: 'Turkish get-up', role: ['down'], gear: 'kettlebell', type: 'core', sides: true, fresh: true, link: yt('jFK8FOiLa_M') },
-  { id: 'windmill', name: 'Windmill', role: ['down'], gear: 'kettlebell', type: 'rotation', sides: true, fresh: true, link: yt('iaVo1yV28Gw') },
-  { id: 'half-kneeling-windmill', name: 'Half-kneeling windmill', role: ['down'], gear: 'kettlebell', type: 'rotation', sides: true, fresh: true, link: bell(638) },
+  { id: 'turkish-get-up', name: 'Turkish get-up', role: ['down'], gear: 'kettlebell', type: 'core', sides: true, link: yt('jFK8FOiLa_M') },
+  { id: 'windmill', name: 'Windmill', role: ['down'], gear: 'kettlebell', type: 'rotation', sides: true, link: yt('iaVo1yV28Gw') },
+  { id: 'half-kneeling-windmill', name: 'Half-kneeling windmill', role: ['down'], gear: 'kettlebell', type: 'rotation', sides: true, link: bell(638) },
   { id: 'halos', name: 'Halos', role: ['down'], gear: 'kettlebell', type: 'rotation', link: bell(102) },
   { id: 'around-the-body-orbits', name: 'Around-the-body orbits', role: ['down'], gear: 'kettlebell', type: 'rotation', link: bell(190) },
   { id: 'prying-goblet-squat', name: 'Prying goblet squat', role: ['down'], gear: 'kettlebell', type: 'squat', link: yt('TcXOrjCAyPg') },
   { id: 'kettlebell-single-leg-deadlift', name: 'Kettlebell single-leg deadlift', role: ['down'], gear: 'kettlebell', type: 'hinge', sides: true, link: yt('ndK5rLa4S70') },
-  { id: 'arm-bar', name: 'Arm bar', role: ['down'], gear: 'kettlebell', type: 'rotation', sides: true, fresh: true, link: yt('Ya0DCt11wGI') },
-  { id: 'bottoms-up-hold', name: 'Bottoms-up hold', role: ['down'], gear: 'kettlebell', type: 'carry', sides: true, link: yt('bsMcnWIiaBE') },
+  { id: 'arm-bar', name: 'Arm bar', role: ['down'], gear: 'kettlebell', type: 'rotation', sides: true, link: yt('Ya0DCt11wGI') },
+  { id: 'bottoms-up-hold', name: 'Bottoms-up hold', role: ['down'], gear: 'kettlebell', type: 'carry', sides: true, fresh: true, link: yt('bsMcnWIiaBE') },
   { id: 'suitcase-march-in-place', name: 'Suitcase march in place', role: ['down'], gear: 'kettlebell', type: 'carry', sides: true, link: yt('14WDXsgIoL0') },
 
   // ---------- Dumbbells ----------
-  { id: 'dumbbell-thrusters', name: 'Dumbbell thrusters', role: ['up'], gear: 'dumbbells', type: 'squat', fresh: true },
+  { id: 'dumbbell-thrusters', name: 'Dumbbell thrusters', role: ['up'], gear: 'dumbbells', type: 'squat' },
   { id: 'dumbbell-rows', name: 'Dumbbell rows', role: ['hold'], gear: 'dumbbells', type: 'row', sides: true },
-  { id: 'dumbbell-press', name: 'Dumbbell press', role: ['hold'], gear: 'dumbbells', type: 'push', fresh: true },
+  { id: 'dumbbell-press', name: 'Dumbbell press', role: ['hold'], gear: 'dumbbells', type: 'push' },
   { id: 'dumbbell-side-lunges', name: 'Dumbbell side lunges', role: ['hold'], gear: 'dumbbells', type: 'side to side' },
   { id: 'dumbbell-single-leg-deadlift', name: 'Dumbbell single-leg deadlift', role: ['down'], gear: 'dumbbells', type: 'hinge', sides: true },
 

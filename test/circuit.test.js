@@ -1,0 +1,194 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { circuitStats, comingUp, LEAST, MOST, sideOf, undoKill } from '../circuit.js';
+import { dealable, NEW_SETUP } from '../moves.js';
+import { runCircuit, seeded } from './fake-body.js';
+
+const real = dealable(NEW_SETUP);
+const move = (id, role, more) => ({ id, name: id, role: [role], gear: '', type: id, ...more });
+const few = [move('jump', 'up'), move('burpee', 'up'), move('lunge', 'hold'), move('squat', 'hold'), move('reach', 'down'), move('roll', 'down')];
+const warm = (options) => runCircuit({ moves: few, ...options }).run(240, 100);
+
+test('whole workouts reach the goal, and every card is 30 seconds to 2 minutes', () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    const { s } = runCircuit({ moves: real, seed }).run(3600);
+    assert.equal(s.complete, true, `seed ${seed} never finished`);
+    assert.ok(s.inZone >= s.goal);
+    s.cards.forEach(c => assert.ok(c.end - c.start >= LEAST && c.end - c.start <= MOST, `${c.id} lasted ${c.end - c.start}`));
+    s.cards.slice(1).forEach((c, i) => assert.notEqual(c.id, s.cards[i].id));
+    assert.deepEqual([...new Set(s.cards.map(c => c.role))].sort(), ['down', 'hold', 'up']);
+  }
+});
+
+test('4 minutes of warm-up, then up', () => {
+  const run = runCircuit({ moves: few }).run(239, 100);
+  assert.equal(run.card.role, 'down');
+  assert.equal(run.run(1, 100).card.role, 'up');
+});
+
+test('reaching the zone deals a hold, but never before 30 seconds', () => {
+  const run = warm().run(29, 145);
+  assert.equal(run.card.role, 'up');
+  run.run(1, 145);
+  assert.equal(run.card.role, 'hold');
+  assert.equal(run.s.cards.at(-2).how, 'heart');
+});
+
+test('an up that never reaches the zone is followed by another', () => {
+  const run = warm().run(120, 130);
+  assert.equal(run.card.role, 'up');
+  assert.equal(run.s.cards.at(-2).how, 'time');
+});
+
+test('two full holds, then recovery', () => {
+  const run = warm().run(30, 150).run(120, 150);
+  assert.equal(run.card.role, 'hold');
+  assert.equal(run.run(120, 150).card.role, 'down');
+});
+
+test('a hold ends early above the zone or below it', () => {
+  assert.equal(warm().run(30, 150).run(30, 165).card.role, 'down');
+  assert.equal(warm().run(30, 150).run(30, 135).card.role, 'up');
+});
+
+test('recovery ends at 30 beats below the zone, or after two cards', () => {
+  const run = () => warm().run(30, 165);
+  assert.equal(run().run(30, 110).card.role, 'up');
+  assert.equal(run().run(120, 125).card.role, 'down');
+  assert.equal(run().run(240, 125).card.role, 'up');
+});
+
+test('up is only dealt below the zone, even when time runs out', () => {
+  const role = bpm => runCircuit({ moves: few }).run(240, bpm).card.role;
+  assert.deepEqual([165, 150, 130].map(role), ['down', 'hold', 'up']);
+  const recovered = bpm => warm().run(30, 165).run(239, bpm);
+  [[165, 'down'], [150, 'hold'], [130, 'up']].forEach(([bpm, want]) => {
+    const run = recovered(bpm);
+    assert.equal(comingUp(run.s, bpm).role, want);
+    assert.equal(run.run(1, bpm).card.role, want);
+  });
+});
+
+test('without a signal only easy moves are dealt, and no minutes count', () => {
+  const run = warm().run(30, 150), before = run.s.inZone;
+  run.run(600, null);
+  assert.equal(run.card.role, 'down');
+  assert.ok(run.s.inZone - before <= 5000);
+  assert.equal(runCircuit({ moves: few }).run(240, null).card.role, 'down');
+});
+
+test('meeting the goal starts a 3-minute cool-down that finishes the workout', () => {
+  const run = warm({ minutes: 1 }).run(60, 150);
+  assert.ok(run.events.includes('goal'));
+  run.run(30, 150);
+  assert.equal(run.s.phase, 'cool');
+  run.run(180, 100);
+  assert.equal(run.events.at(-1), 'finished');
+  assert.ok(run.s.cards.at(-1).end);
+});
+
+test('one-sided moves switch every 30 seconds and last at least a minute', () => {
+  const run = runCircuit({ moves: few.map(m => ({ ...m, sides: true })) }).run(240, 100).run(29, 145);
+  assert.equal(sideOf(run.s), 0);
+  run.run(1, 145);
+  assert.equal(sideOf(run.s), 1);
+  assert.equal(run.events.at(-1), 'side');
+  assert.equal(run.run(29, 145).card.role, 'up');
+  assert.equal(run.run(1, 145).card.role, 'hold');
+});
+
+test('skip and kill deal another card for the same role', () => {
+  const run = warm(), first = run.card.id;
+  run.skip();
+  assert.equal(run.card.role, 'up');
+  assert.notEqual(run.card.id, first);
+  const second = run.card.id;
+  run.skip('killed');
+  assert.deepEqual(run.s.cards.slice(-3, -1).map(c => c.how), ['skipped', 'killed']);
+  undoKill(run.s, second);
+  assert.equal(run.s.cards.at(-2).how, 'skipped');
+});
+
+test('skipping or coming back without a signal deals an easy move', () => {
+  assert.equal(warm().run(10, null).skip().card.role, 'down');
+  assert.equal(warm().run(30, 150).run(10, null).skip('killed').card.role, 'down');
+  assert.equal(warm().pause().card.role, 'down');
+});
+
+// pause() stops readings, so a long one also loses the signal.
+test('skipping or coming back deals what suits your heart rate now', () => {
+  const at = bpm => warm().run(10, bpm);
+  [[170, 'down'], [150, 'hold'], [130, 'up']].forEach(([bpm, want]) => {
+    assert.equal(at(bpm).skip().card.role, want);
+    assert.equal(at(bpm).skip('killed').card.role, want);
+    assert.equal(at(bpm).pause(1).card.role, want);
+    assert.equal(warm().run(30, 150).run(10, bpm).skip().card.role, want);
+  });
+  assert.equal(warm().run(30, 165).run(10, 125).skip().card.role, 'down');
+});
+
+// However the buttons are pressed and the heart behaves, a hard move never comes above the zone or without a signal.
+test('an up is never dealt in the zone, above it, or without a signal', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const random = seeded(seed), run = runCircuit({ moves: real, seed });
+    for (let i = 0; i < 80 && !run.s.complete; i++) {
+      const before = run.s.cards.length, roll = random(), bpm = random() < 0.15 ? null : Math.round(90 + random() * 90);
+      run.run(1 + Math.floor(random() * 50), bpm);
+      if (roll < 0.3) run.skip(roll < 0.1 ? 'killed' : 'skipped'); else if (roll < 0.35) run.pause();
+      run.s.cards.slice(before).filter(c => c.role === 'up').forEach(c => {
+        const seen = run.s.samples.findLast(p => p.t <= c.start);
+        assert.ok(seen.bpm < 140 && c.start - seen.t < 5000, `seed ${seed}: up at ${seen.bpm}, ${c.start - seen.t} ms old`);
+      });
+    }
+  }
+});
+
+test('skipping or coming back after the goal starts the cool-down', () => {
+  const met = () => warm({ minutes: 1 }).run(50, 150).skip().run(12, 150);
+  assert.equal(met().s.phase, 'hold');
+  assert.equal(met().skip().s.phase, 'cool');
+  assert.equal(met().pause().s.phase, 'cool');
+});
+
+test('a move with no type takes its turn like the rest', () => {
+  const run = runCircuit({ moves: [...few, move('mine', 'up', { type: '' }), move('sprint', 'up')] }).run(240, 100).run(960, 130);
+  const ups = run.s.cards.filter(c => c.role === 'up' && c.end).map(c => c.id);
+  assert.equal(ups.filter(id => id === 'mine').length, ups.length / 4);
+});
+
+test('fresh moves are only dealt 25 beats below the zone', () => {
+  const moves = [...few.filter(m => !m.role.includes('up')), move('catch', 'up', { fresh: true })];
+  assert.equal(runCircuit({ moves }).run(240, 116).card.id, null);
+  assert.equal(runCircuit({ moves }).run(240, 115).card.id, 'catch');
+});
+
+test('with no move for a role the card is empty, with the same limits', () => {
+  const run = runCircuit({ moves: [] }).run(3600);
+  assert.equal(run.s.complete, true);
+  assert.ok(run.s.cards.every(c => c.id === null && c.end - c.start >= LEAST && c.end - c.start <= MOST));
+});
+
+test('the types done least come first', () => {
+  const run = runCircuit({ moves: [move('a', 'down'), move('b', 'down'), move('c', 'down')] }).run(240, null).run(360, null);
+  assert.deepEqual(Object.values(run.s.types).sort(), [1, 2, 2]);
+});
+
+test('the card shown as next is the one dealt', () => {
+  const run = warm().run(20, 145), next = comingUp(run.s, 145);
+  run.run(10, 145);
+  assert.deepEqual([run.card.role, run.card.id], [next.role, next.id]);
+});
+
+test('a fresh move is only shown as next while your heart rate is settled', () => {
+  const run = runCircuit({ moves: [...few.filter(m => !m.role.includes('up')), move('catch', 'up', { fresh: true }), move('jump', 'up', { type: 'later' })] }).run(239, 100);
+  run.s.upcoming.up = { settled: 'catch', not: 'jump' };
+  assert.equal(comingUp(run.s, 115).id, 'catch');
+  assert.equal(comingUp(run.s, 120).id, 'jump');
+  assert.equal(run.run(1, 120).card.id, 'jump');
+});
+
+test('stats say which moves drove heart rate up', () => {
+  const { s } = runCircuit({ moves: few }).run(3600), stats = circuitStats(s);
+  assert.ok(['jump', 'burpee'].includes(stats.rises[0].id));
+  assert.ok(stats.peak > 140 && stats.drop > 10 && stats.inZone >= s.goal);
+});
