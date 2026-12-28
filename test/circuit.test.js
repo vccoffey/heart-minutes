@@ -205,7 +205,7 @@ test('a recovery card shows the move you get once recovered', () => {
   });
 });
 
-test('time asleep counts for nothing, and waking deals a new card', () => {
+test('time asleep counts for nothing', () => {
   const warming = runCircuit({ moves: few }).run(60, 100), at = warming.s.phaseMs;
   warming.sleep(300, 100);
   assert.deepEqual([warming.s.phase, warming.s.phaseMs, warming.card.role], ['warm', at, 'down']);
@@ -215,8 +215,45 @@ test('time asleep counts for nothing, and waking deals a new card', () => {
   const working = warm().run(20, 130), zone = working.s.inZone;
   assert.equal(working.sleep(600, 165).card.role, 'down');
   assert.equal(working.s.inZone, zone);
-  assert.equal(warm().run(20, 130).sleep(600).card.role, 'down');
+  assert.equal(warm().run(20, 130).sleep(600).run(6, null).card.role, 'down');
   [warming, cooling, working].forEach(({ s }) => s.cards.filter(c => c.end).forEach(c => assert.ok(c.end - c.start <= MOST)));
+});
+
+test('waking keeps your move if it still suits you', () => {
+  const run = warm().run(20, 130), { id } = run.card;
+  assert.equal(run.sleep(20).card.id, id); // no reading yet
+  run.run(1, 130);
+  assert.deepEqual([run.card.id, run.card.role, run.s.cards.at(-2).how], [id, 'up', 'away']);
+  assert.equal(run.s.cards.at(-2).end - run.s.cards.at(-2).start, 20000);
+});
+
+test('a button pressed on waking deals one card and saves true times', () => {
+  const run = warm().run(10, 130), count = run.s.cards.length;
+  run.sleep(600, 130, r => r.skip()).run(5, 130);
+  assert.equal(run.s.cards.length, count + 1);
+  assert.equal(run.s.cards.at(-2).end - run.s.cards.at(-2).start, 10000);
+  const done = warm().run(10, 130);
+  done.sleep(600, 130, r => r.finish());
+  const last = done.s.cards.find(c => c.how === 'finished');
+  assert.equal(last.end - last.start, 10000);
+});
+
+test('an easy move dealt for want of a signal gives way when it returns', () => {
+  const dropped = () => warm().run(112, 130).run(10, null);
+  assert.equal(dropped().card.role, 'down');
+  assert.equal(dropped().run(1, 130).card.role, 'up');
+  assert.equal(dropped().run(1, 150).card.role, 'hold');
+  assert.equal(dropped().run(1, 170).run(20, 130).card.role, 'down');
+  assert.equal(warm().run(30, 165).run(10, 130).run(10, null).run(10, 130).card.role, 'down');
+});
+
+test('a recovery earned by two full holds stands, even if the signal drops', () => {
+  const run = warm().run(30, 130).run(235, 150);
+  assert.deepEqual([run.card.role, run.s.run], ['hold', 2]);
+  run.run(20, null);
+  assert.equal(run.card.role, 'down');
+  assert.equal(run.run(60, 150).card.role, 'down');
+  assert.equal(run.run(1, 110).card.role, 'up');
 });
 
 test('a fresh move is only shown as next while your heart rate is settled', () => {

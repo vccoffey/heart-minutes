@@ -348,7 +348,7 @@ function drawTrace(c, s, { min = 0, labels = false, mark = null } = {}) {
     const names = new Map(allMoves(kit).map(m => [m.id, m.name]));
     g.font = '600 13px "Avenir Next","Segoe UI",Roboto,system-ui,sans-serif'; g.textBaseline = 'middle';
     cards.forEach(c => {
-      const x0 = x(c.start), wide = Math.min(w, x(c.end || s.start + span)) - x0, name = names.get(c.id) || '';
+      const x0 = x(c.start), wide = Math.min(w, x(c.end || Math.max(c.start, pts.length ? pts[pts.length - 1].t : 0))) - x0, name = names.get(c.id) || '';
       if (wide <= 0) return;
       g.fillStyle = ROLES[c.role].color; g.fillRect(x0, 0, Math.max(1, wide - 1), 4);
       if (name && g.measureText(name).width < wide - 4) { g.fillStyle = INK; g.fillText(name, x0 + 1, 14); }

@@ -30,7 +30,9 @@ A "down" ends 30 beats below the zone, or after two full cards. What follows the
 warm-up or two full "down" cards depends on where your heart rate is then, so an "up"
 is only ever dealt below the zone.
 
-Without a signal no minutes count, and only "down" moves are dealt.
+Without a signal no minutes count, and only "down" moves are dealt. When it
+returns, you go straight to what suits your heart rate. Time asleep counts for
+nothing, and you keep the same move on waking if it still suits.
 
 ## A card
 

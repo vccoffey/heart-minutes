@@ -22,25 +22,42 @@ export function newCircuit({ lo, minutes, now, reading, moves, random }) {
 // Move the workout on to now. reading is the latest one, or null without a signal. moves are the ones that can be dealt.
 // Returns what happened: 'goal', 'card' (a new one), 'side' (switch) or 'finished'.
 export function step(s, now, reading, moves, random) {
-  const dt = now - s.tick, card = cardOf(s), side = sideOf(s), events = [];
-  if (dt > GAP) { // the page was asleep, so carry on as after a break
-    endCard(s, s.tick, 'away');
-    resume(s, now, reading, moves, random);
-    return ['card'];
-  }
+  noticeSleep(s, now);
+  if (s.away) return wake(s, now, reading, moves, random);
+  const dt = now - s.tick, card = cardOf(s), side = sideOf(s), events = [], bpm = reading && reading.bpm;
   s.tick = now; s.phaseMs += dt; s.cardMs += dt;
   if (reading && reading.bpm >= s.lo) s.inZone += dt;
   if (!s.met && s.inZone >= s.goal) { s.met = true; events.push('goal'); }
-  const next = s.cardMs >= (card.sides ? 2 * SIDE : LEAST) && whatNext(s, reading && reading.bpm, s.cardMs >= MOST);
+  const seenAgain = s.blind && bpm && suits(s, bpm);
+  if (bpm) s.blind = false;
+  const next = seenAgain && seenAgain !== 'down' ? [seenAgain, 'heart'] : s.cardMs >= (card.sides ? 2 * SIDE : LEAST) && whatNext(s, bpm, s.cardMs >= MOST);
   if (next) {
     const [phase, how] = next;
     endCard(s, now, how);
     if (phase === 'finished') { s.complete = true; return [...events, 'finished']; }
-    if (phase !== s.phase) enterPhase(s, phase); else if (reading) s.run++;
+    const blind = phase === 'down' && !bpm && !recoveryDue(s);
+    if (phase !== s.phase) enterPhase(s, phase, blind); else { if (bpm) s.run++; s.blind = s.blind || blind; }
     deal(s, now, reading, moves, random);
     events.push('card');
   } else if (sideOf(s) !== side) events.push('side');
   return events;
+}
+
+// The device slept, or the page did. The time away counts for nothing.
+function noticeSleep(s, now) {
+  if (now - s.tick <= GAP) return;
+  s.away = { since: s.away ? s.away.since : s.tick, woke: now };
+  s.tick = now;
+}
+// Give the strap a moment to report, then carry on with the same move if it still suits.
+function wake(s, now, reading, moves, random) {
+  s.tick = now;
+  if (!reading && now - s.away.woke < GAP) return [];
+  const { phase } = s, { id } = cardOf(s);
+  endCard(s, now, 'away');
+  recheck(s, reading);
+  deal(s, now, reading, moves, random, s.phase === phase ? id : null);
+  return ['card'];
 }
 
 // The one rule for what suits you right now. Nothing hard once the goal is met, without a signal, or above the zone.
@@ -48,6 +65,8 @@ const suits = (s, bpm) => s.met ? 'cool' : !bpm || bpm > s.hi ? 'down' : bpm >= 
 const settledAt = (s, bpm) => !!bpm && bpm <= s.lo - SETTLED;
 const recoveredAt = (s, bpm) => !!bpm && bpm <= s.lo - RECOVERED;
 
+// After two full "hold" cards, or one "down", you get a "down" whatever your heart rate.
+const recoveryDue = s => s.phase === 'hold' ? s.run >= 2 : s.phase === 'down' && s.run < 2;
 // The phase after this card and what ended it, or null to stay on the card.
 function whatNext(s, bpm, timeUp) {
   const { phase } = s, fit = suits(s, bpm);
@@ -56,7 +75,7 @@ function whatNext(s, bpm, timeUp) {
   if (s.met) return [fit, 'goal'];
   if (phase === 'down' ? recoveredAt(s, bpm) : bpm && fit !== phase) return [fit, 'heart'];
   if (!timeUp) return null;
-  if (phase === 'hold' && s.run >= 2 || phase === 'down' && s.run < 2) return ['down', 'time'];
+  if (recoveryDue(s)) return ['down', 'time'];
   return [fit, 'time'];
 }
 // What should follow this card if it does its job: { role, id }, or null if the workout ends with it.
@@ -70,12 +89,13 @@ const kindOf = x => x.type || x.id; // a move with no type is a type of its own
 function endCard(s, now, how) {
   const card = cardOf(s);
   if (card.end) return;
-  card.end = now; card.how = how;
-  if (card.id && how !== 'skipped' && how !== 'killed') s.types[kindOf(card)] = (s.types[kindOf(card)] || 0) + 1;
+  card.end = s.away ? s.away.since : now; card.how = how;
+  if (card.id && !['skipped', 'killed', 'away'].includes(how)) s.types[kindOf(card)] = (s.types[kindOf(card)] || 0) + 1;
 }
-function deal(s, now, reading, moves, random = Math.random) {
+function deal(s, now, reading, moves, random = Math.random, keep = null) {
+  s.away = null;
   const role = roleIn(s.phase), before = cardOf(s), last = before && before.id, settled = settledAt(s, reading && reading.bpm);
-  const can = fits(moves, role, settled), move = can.find(m => s.upcoming && m.id === planned(s, role, settled) && m.id !== last) || draw(s, can, last, random);
+  const can = fits(moves, role, settled), move = can.find(m => m.id === keep) || can.find(m => s.upcoming && m.id === planned(s, role, settled) && m.id !== last) || draw(s, can, last, random);
   s.cards.push({ id: move ? move.id : null, role, start: now, type: move ? move.type : '', sides: !!(move && move.sides) });
   s.cardMs = 0;
   // Pick what follows now, so the card can show it. A fresh move has a stand-in, in case your heart rate hasn't settled.
@@ -94,15 +114,18 @@ function draw(s, moves, last, random) {
   return best[Math.floor(random() * best.length)] || null;
 }
 
-function enterPhase(s, phase) { s.phase = phase; s.phaseMs = 0; s.run = 1; }
+// blind: only easy for want of a signal, so it needn't last once there is one.
+function enterPhase(s, phase, blind = false) { s.phase = phase; s.phaseMs = 0; s.run = 1; s.blind = blind; }
 // Before dealing out of turn, move to the phase that suits now.
 function recheck(s, reading) {
-  const bpm = reading && reading.bpm, stay = s.phase === 'warm' || s.phase === 'down' && !recoveredAt(s, bpm);
+  const bpm = reading && reading.bpm, stay = s.phase === 'warm' || s.phase === 'down' && !recoveredAt(s, bpm) && !(s.blind && bpm);
   const phase = stay && !s.met ? s.phase : suits(s, bpm);
-  if (phase !== s.phase) enterPhase(s, phase);
+  if (phase !== s.phase) enterPhase(s, phase, phase === 'down' && !bpm);
 }
 // Deal another card out of turn. how is 'skipped' or 'killed'.
 export function redeal(s, now, reading, moves, how, random) {
+  noticeSleep(s, now);
+  s.tick = now;
   endCard(s, now, how);
   recheck(s, reading);
   deal(s, now, reading, moves, random);
@@ -111,7 +134,7 @@ export function undoKill(s, id) {
   const card = s.cards.findLast(c => c.id === id && c.how === 'killed');
   if (card) card.how = 'skipped';
 }
-export const finishEarly = (s, now) => endCard(s, now, 'finished');
+export function finishEarly(s, now) { noticeSleep(s, now); endCard(s, now, 'finished'); }
 export function resume(s, now, reading, moves, random) { s.tick = now; recheck(s, reading); deal(s, now, reading, moves, random); }
 
 // Which side a one-sided move is on now: 0, then 1, and back.
