@@ -63,6 +63,32 @@ into `exercises.js` for every device.
 - Minutes in the zone, peak, and the drop in a minute.
 - Which moves drove your heart rate up most.
 
+## Learning the roles
+
+Every card shows what a move really does to your heart rate, so saved workouts can
+correct the roles. Each workout must therefore save, for every card, from the first
+version on:
+
+- the move's `id`, or none for a card with only a target
+- the role it was dealt as
+- when it started and ended
+- how it ended: by heart rate, at 2 minutes, skipped, killed, or by the workout
+  finishing
+
+Heart rate is already saved every second. A move's `id` never changes, so renaming
+a move keeps its history. Moves added in the app get their own `id` too.
+
+When reading the data:
+
+- Skip the first 15 to 20 seconds of a card. Heart rate lags, so they belong to the
+  move before.
+- Compare cards that started at a similar heart rate, and allow for tiredness late
+  in a workout.
+- Wait for 4 or 5 cards of a move before suggesting a new role.
+- Suggest changes, never make them. You decide.
+
+The first version only saves the data. Reading it comes later.
+
 ## Sounds
 
 A new card, switch sides, and the goal reached. Mute works as it does now.
@@ -76,4 +102,4 @@ A new card, switch sides, and the goal reached. Mute works as it does now.
 
 - Most example links were picked by title and not watched. The Milad ones were
   matched to his chapters and captions.
-- Roles are guesses until real workouts say otherwise.
+- Roles are guesses until saved workouts say otherwise.
