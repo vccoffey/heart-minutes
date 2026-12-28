@@ -89,14 +89,17 @@ function nextStage(s, now) {
 
 export const climbed = s => s.log.filter(x => x.full).length;
 
+// When stage i ended: when a later one began. Old workouts lack a time for stages that had no signal.
+export const stageEnd = (s, i) => s.times.slice(i + 1).find(Boolean) ?? Infinity;
+
 // How each round went, or null if it never started. Time held is the time that earned the climb, so it stops with the
 // round. Peak and drop run on until the next climb, because heart rate falls during the rest.
 export function roundStats(s) {
   return s.log.map(({ held, full }, r) => {
     const k = s.stages.findIndex(st => st.kind === 'effort' && st.round === r + 1), from = s.times[k];
     if (!from) return null;
-    const until = to => s.samples.filter(p => p.t >= from && p.t < (to || Infinity));
-    const [over] = timeAbove(until(s.times[k + 1]), [s.hi + 1]), ok = until(s.times[k + 2]).filter(p => p.ok);
+    const until = to => s.samples.filter(p => p.t >= from && p.t < to);
+    const [over] = timeAbove(until(stageEnd(s, k)), [s.hi + 1]), ok = until(stageEnd(s, k + 1)).filter(p => p.ok);
     let drop = 0, j = 0;
     ok.forEach(p => { while (j < ok.length && ok[j].t < p.t + 60000) j++; if (j < ok.length && ok[j].t < p.t + 65000) drop = Math.max(drop, p.bpm - ok[j].bpm); });
     return { held, full, over: Math.min(over, held), drop, peak: ok.reduce((m, p) => Math.max(m, p.bpm), 0) };

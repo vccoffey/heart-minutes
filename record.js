@@ -1,4 +1,4 @@
-import { BASE, stageMs } from './journey.js';
+import { BASE, stageEnd, stageMs } from './journey.js';
 import { timeAbove } from './zone.js';
 
 export const newId = now => now + '-' + Math.random().toString(36).slice(2, 8);
@@ -12,7 +12,7 @@ export function upgrade(s) {
   s.path.filter(Boolean).forEach(([x], i) => { out.times[Math.floor(x)] ??= s.samples[Math.min(i, s.samples.length - 1)]?.t; });
   // They also left time above the zone out of the time held.
   out.log = s.log.map((x, r) => {
-    const k = s.stages.findIndex(st => st.round === r + 1), from = out.times[k], to = out.times[k + 1] || Infinity;
+    const k = s.stages.findIndex(st => st.round === r + 1), from = out.times[k], to = stageEnd(out, k);
     const [above] = timeAbove(from ? s.samples.filter(p => p.t >= from && p.t < to) : [], [s.lo]);
     return { ...x, held: Math.max(x.held, above) };
   });

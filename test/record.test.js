@@ -46,6 +46,20 @@ test('time above the zone counts toward an old round, but does not change whethe
   assert.equal(totalInZone(s), 210000);
 });
 
+test('an old rest with no signal does not give its round the time of later ones', () => {
+  const { base, ...plan } = planJourney({ lo: 140, rounds: 2 });
+  const minute = (from, bpm) => Array.from({ length: 61 }, (_, i) => ({ t: from + i * 1000, bpm, ok: true }));
+  const first = minute(1000, 150), second = minute(400000, 170);
+  const s = upgrade({
+    ...plan, mode: 'journey', start: 0, at: 3, frac: 0.5, log: [{ held: 60000, full: false }, { held: 0, full: false }],
+    path: [...first.map(p => [1.5, p.bpm]), ...second.map(p => [3.5, p.bpm])], samples: [...first, ...second],
+  });
+  const rounds = roundStats(s);
+  assert.deepEqual(rounds.map(x => x.held), [60000, 60000]);
+  assert.deepEqual(rounds.map(x => x.peak), [150, 170]);
+  assert.equal(totalInZone(s), 120000);
+});
+
 test('a journey saved before the total was kept works it out from its readings', () => {
   const { s } = runJourney().toClimb().hold(150, 60);
   const { inZone, ...saved } = s;
