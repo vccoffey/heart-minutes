@@ -212,7 +212,7 @@ input[type=checkbox] { width:22px; height:22px; min-height:0; margin:0; padding:
 <main id="deck" hidden>
   <div id="dkCard">
     <div id="dkRole"></div><div id="dkName"></div><div id="dkSide"></div><div id="dkNext"></div>
-    <div id="dkVideo" hidden><iframe title="Example of this move" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="btns"><button id="dkBad">👎 Bad example</button><button id="dkClose">Close</button></div></div>
+    <div id="dkVideo" hidden><div class="btns"><button id="dkBad">👎 Bad example</button><button id="dkClose">Close</button></div></div>
   </div>
   <div class="facts"><div class="fact"><b id="dkBpm"></b><span id="dkAim"></span></div><div class="fact"><b id="dkTime"></b><span>this move</span></div><div class="fact"><div id="dkFill"></div><b id="dkLeft"></b><span id="dkGoal"></span></div></div>
   <div class="btns"><button id="dkSkip">Skip</button><button id="dkKill">Kill</button><button id="dkShow">Show me</button><button id="dkUndo" hidden></button></div>
@@ -264,7 +264,7 @@ let kit = readSetup(null);
 try { kit = readSetup(JSON.parse(localStorage.getItem('circuit'))); } catch (e) {}
 let deck = dealable(kit);
 
-let goals = loadGoals(), session = null, shown = null, last = null, device = null;
+let goals = loadGoals(), session = null, shown = null, last = null, lastGood = null, device = null;
 let wantConnection = false, reconnecting = false, wakeLock = null, lastSave = 0, noWake = false;
 
 const setStatus = t => { $('status').textContent = t; };
@@ -301,6 +301,7 @@ function parseHeartRate(view) {
 
 function onReading({ bpm, contact }) {
   last = { t: Date.now(), bpm, ok: bpm > 0 && contact !== false };
+  if (last.ok) lastGood = last;
   if (session) {
     session.samples.push(last);
     if (last.t - lastSave > 10000) { lastSave = last.t; save(session); }
@@ -716,6 +717,8 @@ function saveMove(e) {
   setKit(editing ? changeMove(kit, editing.id, fields) : addMove(kit, fields));
 }
 
+// One poor-contact reading shouldn't end a card, so this keeps the last good one for as long as a silence may last.
+const steady = () => lastGood && Date.now() - lastGood.t < GAP ? lastGood : null;
 function startCircuit() {
   const now = Date.now();
   session = { ...circuit.newCircuit({ lo: journey.lo, minutes: kit.minutes, now, reading: last, moves: deck }), id: newId(now) };
@@ -726,7 +729,7 @@ function enterDeck() { closeVideo(); hideUndo(); wakeAudio(); view('deck'); keep
 const drawDeck = () => drawTrace($('dkTrace'), session, { min: 300000, labels: true });
 function stepDeck() {
   if (!session || session.mode !== 'circuit') return;
-  const events = circuit.step(session, Date.now(), fresh() ? last : null, deck);
+  const events = circuit.step(session, Date.now(), steady(), deck);
   if (events.includes('finished')) { play('done'); finish(); return; }
   if (events.includes('goal')) play('done');
   if (events.includes('card')) { newCard(); return; }
@@ -735,7 +738,7 @@ function stepDeck() {
 }
 function newCard() { closeVideo(); play('card'); save(session); showDeck(); drawDeck(); }
 function showDeck() {
-  const s = session, card = circuit.cardOf(s), live = fresh(), bpm = live ? last.bpm : null, moves = allMoves(kit), move = moves.find(m => m.id === card.id);
+  const s = session, card = circuit.cardOf(s), reading = steady(), live = !!reading, bpm = live ? reading.bpm : null, moves = allMoves(kit), move = moves.find(m => m.id === card.id);
   const { phase } = s, easy = s.lo - 30, aim = { up: `get to ${s.lo}`, hold: `stay in ${s.lo}–${s.hi}`, down: `down to ${easy}` }[card.role];
   const resting = phase === 'warm' || phase === 'cool', left = (phase === 'warm' ? circuit.WARM : circuit.COOL) - s.phaseMs;
   const name = move ? move.name : resting ? 'Move gently' : { up: `Get to ${s.lo}`, hold: `Stay in ${s.lo}–${s.hi}`, down: `Slow down to ${easy}` }[card.role];
@@ -751,7 +754,7 @@ function showDeck() {
   $('dkFill').style.width = clamp(s.inZone / s.goal, 0, 1) * 100 + '%';
   $('dkKill').disabled = !move; $('dkShow').hidden = !move || !isLink(move.link || '');
 }
-function redeal(how) { hideUndo(); circuit.redeal(session, Date.now(), fresh() ? last : null, deck, how); newCard(); }
+function redeal(how) { hideUndo(); circuit.redeal(session, Date.now(), steady(), deck, how); newCard(); }
 let undoTimer = null;
 function hideUndo() { clearTimeout(undoTimer); $('dkUndo').hidden = true; }
 function killMove() {
@@ -764,9 +767,12 @@ function killMove() {
 function showVideo() {
   const { link } = allMoves(kit).find(m => m.id === circuit.cardOf(session).id), player = playerFor(link);
   if (!player) { open(link, '_blank', 'noopener'); return; }
-  $('dkVideo').querySelector('iframe').src = player; $('dkVideo').hidden = false;
+  // A new frame each time: changing the address of one adds to the browser's history, and Back would replay a closed video.
+  closeVideo();
+  $('dkVideo').prepend(Object.assign(el('iframe'), { title: 'Example of this move', allow: 'autoplay; encrypted-media; fullscreen', referrerPolicy: 'strict-origin-when-cross-origin', src: player }));
+  $('dkVideo').hidden = false;
 }
-function closeVideo() { $('dkVideo').hidden = true; $('dkVideo').querySelector('iframe').removeAttribute('src'); }
+function closeVideo() { $('dkVideo').hidden = true; $('dkVideo').querySelector('iframe')?.remove(); }
 function dropLink() { setKit(changeMove(kit, circuit.cardOf(session).id, { link: '' })); closeVideo(); showDeck(); }
 
 function showCircuitDone(s) {
@@ -792,7 +798,7 @@ const KINDS = {
   },
   circuit: {
     button: 'mCircuit', setup: 'circuitSetup', showSetup: showCircuit, can: () => true, start: startCircuit, render() { showDeck(); drawDeck(); },
-    resume() { circuit.resume(session, Date.now(), fresh() ? last : null, deck); enterDeck(); },
+    resume() { circuit.resume(session, Date.now(), steady(), deck); enterDeck(); },
     read: stepDeck, summary: showCircuitDone, line: s => `Circuit: ${mmss(s.inZone)} of ${mmss(s.goal)}`,
   },
 };
@@ -900,7 +906,7 @@ async function onDrop() {
   reconnecting = false;
 }
 async function connect() {
-  if (wantConnection) { wantConnection = false; device.gatt.disconnect(); last = null; $('connect').textContent = 'Connect H808S'; setStatus('Disconnected'); render(); return; }
+  if (wantConnection) { wantConnection = false; device.gatt.disconnect(); last = lastGood = null; $('connect').textContent = 'Connect H808S'; setStatus('Disconnected'); render(); return; }
   if (!navigator.bluetooth) { setStatus('This browser can’t use Bluetooth. Open this page in Chrome on a laptop or Android, or in Bluefy on iPad.'); return; }
   try {
     device = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }, { namePrefix: 'H808' }], optionalServices: ['heart_rate'] });

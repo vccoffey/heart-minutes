@@ -36,6 +36,16 @@ test('changes keep the id, and added moves get their own', () => {
   assert.ok(dealable(setup).some(m => m.id === id));
 });
 
+test('an edit keeps only what differs from the list', () => {
+  const { id, on, ...same } = allMoves(NEW_SETUP).find(m => m.id === 'burpees');
+  const form = { sides: false, fresh: false, ...same };
+  assert.deepEqual(changeMove(NEW_SETUP, 'burpees', form).edits, {});
+  const setup = changeMove(NEW_SETUP, 'burpees', { ...form, link: 'https://example.com' });
+  assert.deepEqual(setup.edits, { burpees: { link: 'https://example.com' } });
+  assert.deepEqual(changeMove(setup, 'burpees', form).edits, {});
+  assert.deepEqual(changeMove(setup, 'burpees', { link: '' }).edits, { burpees: { link: '' } });
+});
+
 test('a damaged setup falls back to a new one', () => {
   assert.equal(readSetup({ minutes: 'x' }), NEW_SETUP);
   assert.equal(readSetup(null).minutes, 9);

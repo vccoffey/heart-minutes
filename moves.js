@@ -21,7 +21,10 @@ export const dealable = setup => allMoves(setup).filter(m => m.on && (!m.gear ||
 export const switchMove = (setup, id, on) => ({ ...setup, on: { ...setup.on, [id]: on } });
 export function changeMove(setup, id, fields) {
   if (setup.added.some(m => m.id === id)) return { ...setup, added: setup.added.map(m => m.id === id ? { ...m, ...fields } : m) };
-  return { ...setup, edits: { ...setup.edits, [id]: { ...setup.edits[id], ...fields } } };
+  // Keep only what differs, so later changes to the rest of the move still arrive.
+  const listed = EXERCISES.find(m => m.id === id), same = (a, b) => JSON.stringify(a || '') === JSON.stringify(b || '');
+  const mine = Object.entries({ ...setup.edits[id], ...fields }).filter(([k, v]) => !same(v, listed[k])), { [id]: old, ...edits } = setup.edits;
+  return { ...setup, edits: mine.length ? { ...edits, [id]: Object.fromEntries(mine) } : edits };
 }
 export function addMove(setup, fields, random = Math.random) {
   const slug = fields.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'move';
