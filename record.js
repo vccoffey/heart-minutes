@@ -1,4 +1,5 @@
 import { BASE, stageMs } from './journey.js';
+import { timeAbove } from './zone.js';
 
 export const newId = now => now + '-' + Math.random().toString(36).slice(2, 8);
 
@@ -8,8 +9,14 @@ export function upgrade(s) {
   if (s.mode !== 'journey' || s.times) return s;
   // Journeys from before the moving target stored their path as [stage + fraction, bpm].
   const out = { ...s, base: BASE, times: [] }, last = s.stages.length - 1;
-  s.path.filter(Boolean).forEach(([x], i) => { out.times[Math.floor(x)] ??= s.samples[Math.min(i, s.samples.length - 1)].t; });
-  out.path = s.path.map(p => { if (!p) return null; const at = Math.min(last, Math.floor(p[0])); return [at, (p[0] % 1) * stageMs(s, at), p[1]]; });
-  out.u = (s.frac || 0) * stageMs(s, s.at);
+  s.path.filter(Boolean).forEach(([x], i) => { out.times[Math.floor(x)] ??= s.samples[Math.min(i, s.samples.length - 1)]?.t; });
+  // They also left time above the zone out of the time held.
+  out.log = s.log.map((x, r) => {
+    const k = s.stages.findIndex(st => st.round === r + 1), from = out.times[k], to = out.times[k + 1] || Infinity;
+    const [above] = timeAbove(from ? s.samples.filter(p => p.t >= from && p.t < to) : [], [s.lo]);
+    return { ...x, held: Math.max(x.held, above) };
+  });
+  out.path = s.path.map(p => { if (!p) return null; const at = Math.min(last, Math.floor(p[0])); return [at, (p[0] % 1) * stageMs(out, at), p[1]]; });
+  out.u = (s.frac || 0) * stageMs(out, s.at);
   return out;
 }

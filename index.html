@@ -653,7 +653,7 @@ async function clearHistory() {
 }
 async function renderPast() {
   let list;
-  try { list = (await store('readonly', o => o.getAll())).map(upgrade).filter(s => s.samples.some(p => p.ok)).sort((a, b) => b.start - a.start); } catch (e) { setStatus('This browser is blocking storage, so workouts won’t be saved.'); return; }
+  try { list = (await store('readonly', o => o.getAll())).filter(s => s.samples.some(p => p.ok)).map(upgrade).sort((a, b) => b.start - a.start); } catch (e) { setStatus('This browser is blocking storage, so workouts won’t be saved.'); return; }
   $('pastBox').hidden = !list.length;
   $('past').replaceChildren(...list.map(s => {
     const b = el('button', 'old'), c = el('canvas'), trek = s.mode === 'journey', spent = trek ? [] : timeAbove(s.samples, s.goals.map(g => g.rate));

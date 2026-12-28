@@ -29,6 +29,23 @@ test('a journey from before the moving target gets the current shape', () => {
   assert.equal(totalInZone(s), 63000);
 });
 
+test('an old journey with no readings still loads', () => {
+  const { base, ...plan } = planJourney({ lo: 140, rounds: 1 });
+  const s = upgrade({ ...plan, mode: 'journey', at: 1, frac: 0, log: [{ held: 0, full: false }], path: [[0, 90], null], samples: [] });
+  assert.deepEqual(roundStats(s), [null]);
+});
+
+test('time above the zone counts toward an old round, but does not change whether it was climbed', () => {
+  const { base, ...plan } = planJourney({ lo: 140, rounds: 1 });
+  const samples = Array.from({ length: 211 }, (_, i) => ({ t: 1000 + i * 1000, bpm: i < 120 ? 150 : 170, ok: true }));
+  const s = upgrade({ ...plan, mode: 'journey', start: 0, at: 1, frac: 0.8, log: [{ held: 120000, full: false }], path: samples.map(p => [1.5, p.bpm]), samples });
+  const [round] = roundStats(s);
+  assert.equal(round.held, 210000);
+  assert.equal(round.over, 90000);
+  assert.equal(round.full, false);
+  assert.equal(totalInZone(s), 210000);
+});
+
 test('a journey saved before the total was kept works it out from its readings', () => {
   const { s } = runJourney().toClimb().hold(150, 60);
   const { inZone, ...saved } = s;
