@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runJourney } from './fake-heart.js';
-import { climbed, cueFor, phaseOf, planJourney, roundStats, step, totalInZone } from '../journey.js';
+import { climbed, cueFor, phaseOf, planJourney, roundStats, skip, step, totalInZone } from '../journey.js';
 
 const seconds = ms => Math.round(ms / 1000);
 
@@ -53,6 +53,19 @@ test('slow timers lose no credit while readings keep arriving', () => {
   const { s } = runJourney().toClimb();
   for (let i = 1, t = s.tick; i <= 60; i++) step(s, t + i * 1000, { t: t + i * 1000, bpm: 150, ok: true });
   assert.equal(s.log[0].held, 60000);
+});
+
+test('time asleep counts for nothing in a hold, but the rest clock keeps running', () => {
+  const wake = (s, bpm, ms) => step(s, s.tick + ms, { t: s.tick + ms, bpm, ok: true });
+  const { s } = runJourney({ rounds: 2 }).toClimb().hold(150, 180);
+  const before = { held: s.log[0].held, inZone: s.inZone };
+  wake(s, 150, 600000);
+  wake(s, 139, 6000);
+  assert.deepEqual({ held: s.log[0].held, inZone: s.inZone }, before);
+  assert.equal(phaseOf(s), 'done');
+  skip(s, s.tick);
+  wake(s, 100, 180000);
+  assert.equal(phaseOf(s), 'climb');
 });
 
 test('time after skipping a round does not count toward it', () => {

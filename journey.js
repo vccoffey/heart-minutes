@@ -52,22 +52,22 @@ export function cueFor(s, bpm) {
 // Move the journey on to now. reading is the latest one, or null without a signal.
 // Returns what happened: 'climbed' (a full hold), 'stage' (the next one began) or 'finished'.
 export function step(s, now, reading) {
-  const dt = now - s.tick, few = Math.min(dt, GAP), st = s.stages[s.at], events = [];
+  const dt = now - s.tick, seen = dt > GAP ? 0 : dt, st = s.stages[s.at], events = [];
   s.tick = now;
   if (reading) {
     const z = cueFor(s, reading.bpm);
-    s.all += few;
-    if (z.at === 'center' || z.at === 'edge') s.on += few;
-    if (reading.bpm >= s.lo) s.inZone += few;
+    s.all += seen;
+    if (z.at === 'center' || z.at === 'edge') s.on += seen;
+    if (reading.bpm >= s.lo) s.inZone += seen;
   }
   if (st.kind === 'effort') {
     const log = s.log[st.round - 1];
     if (reading && reading.bpm >= s.lo) {
-      s.reached = true; s.low = 0; log.held += few; s.u = climbMs(s.at) + log.held;
+      s.reached = true; s.low = 0; log.held += seen; s.u = climbMs(s.at) + log.held;
       if (!log.full && log.held >= T.hold) { log.full = true; events.push('climbed'); }
     } else if (reading) {
-      s.low += few;
-      if (!s.reached) s.u = Math.min(climbMs(s.at), s.u + few);
+      s.low += seen;
+      if (!s.reached) s.u = Math.min(climbMs(s.at), s.u + seen);
       if (s.low >= (log.full ? EASED : T.stuck)) events.push(nextStage(s, now));
     }
   } else {
