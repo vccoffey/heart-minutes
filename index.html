@@ -131,7 +131,6 @@ canvas { display:block; width:100%; height:100%; }
   <div id="status" role="status">Not connected</div>
   <div id="awake" class="mute" role="status" hidden>This screen may turn off</div>
   <div class="btns">
-    <button id="demo" class="quiet">Try with simulated data</button>
     <button id="connect">Connect H808S</button>
     <button id="mute"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.5z" fill="currentColor"/><path class="waves" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
     <button id="fs" hidden><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="grow" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="shrink" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
@@ -206,7 +205,7 @@ try {
 } catch (e) {}
 
 let goals = loadGoals(), session = null, shown = null, last = null, device = null;
-let wantConnection = false, reconnecting = false, demoTimer = null, wakeLock = null, lastSave = 0, noWake = false;
+let wantConnection = false, reconnecting = false, wakeLock = null, lastSave = 0, noWake = false;
 
 const setStatus = t => { $('status').textContent = t; };
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -385,7 +384,7 @@ function cues(zones, met, live) {
 }
 
 // ---------- Workout ----------
-function view(id) { ['setup', 'work', 'trek', 'done'].forEach(v => { $(v).hidden = v !== id; $(v).style.display = v === 'setup' && v === id ? 'grid' : ''; }); const going = id === 'work' || id === 'trek'; $('stop').hidden = !going; $('demo').hidden = going; $('skip').hidden = id !== 'trek'; scrollTo(0, 0); }
+function view(id) { ['setup', 'work', 'trek', 'done'].forEach(v => { $(v).hidden = v !== id; $(v).style.display = v === 'setup' && v === id ? 'grid' : ''; }); const going = id === 'work' || id === 'trek'; $('stop').hidden = !going; $('skip').hidden = id !== 'trek'; scrollTo(0, 0); }
 
 function buildLive() {
   const box = $('live'); box.replaceChildren();
@@ -401,7 +400,7 @@ function buildLive() {
 }
 function start() {
   if (mode === 'journey') { startJourney(); return; }
-  session = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), start: Date.now(), simulated: !!demoTimer, goals: goals.map((g, i) => ({ ...g, i, color: COLORS[i] })).filter(g => g.min > 0), samples: [] };
+  session = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), start: Date.now(), goals: goals.map((g, i) => ({ ...g, i, color: COLORS[i] })).filter(g => g.min > 0), samples: [] };
   lastSave = Date.now(); enterWork();
 }
 function enterWork() { level = pending = metBefore = null; wakeAudio(); buildLive(); view('work'); keepAwake(); render(); drawTrace($('trace'), session, { min: 300000, labels: true }); }
@@ -501,7 +500,7 @@ function showJourney() {
 function startJourney() {
   const { lo, rounds } = journey, now = Date.now();
   // The band starts around your heart rate now, so you begin on the path.
-  session = { id: now + '-' + Math.random().toString(36).slice(2, 8), mode: 'journey', start: now, simulated: !!demoTimer, lo, hi: lo + ZONE, base: clamp(last.bpm - ZONE / 2 - lo, -85, -42), rounds, stages: makeStages(rounds), at: 0, u: 0, low: 0, reached: false, on: 0, all: 0, times: [now],
+  session = { id: now + '-' + Math.random().toString(36).slice(2, 8), mode: 'journey', start: now, lo, hi: lo + ZONE, base: clamp(last.bpm - ZONE / 2 - lo, -85, -42), rounds, stages: makeStages(rounds), at: 0, u: 0, low: 0, reached: false, on: 0, all: 0, times: [now],
     log: Array.from({ length: rounds }, () => ({ held: 0, peak: 0, full: false })), path: [], bands: [{ rate: lo, color: IN }, { rate: lo + ZONE + 1, color: COLORS[2] }], samples: [] };
   lastSave = now; enterTrek();
 }
@@ -745,7 +744,7 @@ async function renderPast() {
     b.onclick = () => openDone(s, false); b.draw = () => drawTrace(c, s);
     const card = el('div', 'card'), x = el('button', 'x', '×');
     x.setAttribute('aria-label', 'Delete this workout'); x.title = 'Delete';
-    x.onclick = async () => { if (!s.simulated && !confirm('Delete this workout? This cannot be undone.')) return; await store('readwrite', o => o.delete(s.id)); renderPast(); };
+    x.onclick = async () => { if (!confirm('Delete this workout? This cannot be undone.')) return; await store('readwrite', o => o.delete(s.id)); renderPast(); };
     card.append(b, x); return card;
   }));
   drawPast();
@@ -777,31 +776,13 @@ async function connect() {
   if (!navigator.bluetooth) { setStatus('This browser can’t use Bluetooth. Open this page in Chrome on a laptop or Android, or in Bluefy on iPad.'); return; }
   try {
     device = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }, { namePrefix: 'H808' }], optionalServices: ['heart_rate'] });
-    stopDemo(); setStatus('Connecting...');
+    setStatus('Connecting...');
     await subscribe();
     wantConnection = true;
     device.removeEventListener('gattserverdisconnected', onDrop);
     device.addEventListener('gattserverdisconnected', onDrop);
     $('connect').textContent = 'Disconnect';
   } catch (e) { setStatus(e.name === 'NotFoundError' ? 'No monitor chosen. Wear the H808S first: it sleeps when it’s off your chest.' : 'Could not connect: ' + e.message); }
-}
-
-function stopDemo() { clearInterval(demoTimer); demoTimer = null; $('demo').textContent = 'Try with simulated data'; }
-function toggleDemo() {
-  if (demoTimer) { stopDemo(); last = null; setStatus('Simulation stopped'); render(); return; }
-  if (wantConnection) { setStatus('Disconnect the H808S before simulating'); return; }
-  let hr = 88, target = 125, hold = 0;
-  $('demo').textContent = 'Stop simulating'; setStatus('Simulated heart rate, not yours');
-  const beat = () => {
-    if (session && session.mode === 'journey') {
-      const p = phaseOf(session), wobble = 5 * Math.sin(Date.now() / 13000);
-      const spent = p === 'done' && session.log[session.stages[session.at].round - 1].held > T.hold + 20000;
-      target = spent ? session.lo - 30 : bandAt(session, session.at, session.u + 12000) + ZONE / 2 + wobble + (p === 'hold' ? 3 : 0);
-    } else if (--hold < 0) { target = 85 + Math.random() * 80; hold = 20 + Math.random() * 40; }
-    hr += (target - hr) * 0.07 + Math.random() * 2 - 1;
-    onReading({ bpm: Math.round(hr), contact: true });
-  };
-  demoTimer = setInterval(beat, 1000); beat();
 }
 
 async function keepAwake() {
@@ -816,8 +797,8 @@ async function keepAwake() {
 setInterval(keepAwake, 10000); // the browser can drop or refuse it, for example on low battery, so keep asking
 document.addEventListener('visibilitychange', () => { if (session && !document.hidden) { keepAwake(); wakeAudio(); } });
 
-$('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('demo').onclick = toggleDemo; $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('again').onclick = () => { mode = shown.mode || 'buckets'; if (fresh()) { shown = null; start(); } else goHome(); }; $('ageForm').onsubmit = suggest;
-$('resume').onclick = () => { if (demoTimer && !shown.simulated) { stopDemo(); last = null; } session = shown; shown = null; if (session.mode === 'journey') enterTrek(); else enterWork(); };
+$('connect').onclick = connect; $('mute').onclick = toggleMute; showMute(); $('start').onclick = start; $('stop').onclick = finish; $('home').onclick = goHome; $('again').onclick = () => { mode = shown.mode || 'buckets'; if (fresh()) { shown = null; start(); } else goHome(); }; $('ageForm').onsubmit = suggest;
+$('resume').onclick = () => { session = shown; shown = null; if (session.mode === 'journey') enterTrek(); else enterWork(); };
 $('mBuckets').onclick = () => setMode('buckets'); $('mJourney').onclick = () => setMode('journey'); // Full screen. Staying awake is separate: that is the wake lock above.
 const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function toggleFull() {
@@ -831,7 +812,7 @@ $('fs').onclick = toggleFull; showFull();
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, showFull));
 
 $('export').onclick = () => exportAll().catch(e => setStatus('Export failed: ' + e.message)); $('clear').onclick = () => clearHistory().catch(e => setStatus('Could not clear history: ' + e.message)); $('skip').onclick = () => nextStage(true);
-$('del').onclick = async () => { if (shown.simulated || confirm('Delete this workout? This cannot be undone.')) { await store('readwrite', o => o.delete(shown.id)); goHome(); } };
+$('del').onclick = async () => { if (confirm('Delete this workout? This cannot be undone.')) { await store('readwrite', o => o.delete(shown.id)); goHome(); } };
 $('full').onpointermove = $('full').onpointerdown = probe; $('full').onpointerleave = unprobe;
 addEventListener('resize', () => { render(); if (!session && !shown) showJourney(); if (shown && shown.mode === 'journey') drawRange($('summit'), shown); if (session && session.mode !== 'journey') drawTrace($('trace'), session, { min: 300000, labels: true }); if (shown) scale = drawTrace($('full'), shown, { labels: true }); if (!session && !shown) drawPast(); });
 try { $('age').value = localStorage.getItem('age') || ''; } catch (e) {}
