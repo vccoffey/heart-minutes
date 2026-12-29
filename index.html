@@ -132,13 +132,22 @@ input[type=checkbox] { width:22px; height:22px; min-height:0; margin:0; padding:
 #dkCard.dark { color:var(--bg); }
 #dkRole,#dkSide { font-size:clamp(19px,2.8vw,34px); font-weight:600; line-height:1.2; }
 #dkName { font-size:clamp(38px,9vw,120px); font-weight:800; line-height:1; letter-spacing:-.02em; text-wrap:balance; overflow-wrap:anywhere; } #dkName.long { font-size:clamp(32px,6.4vw,86px); }
-#dkSide b { font-weight:800; } #dkNext { font-size:clamp(17px,2vw,24px); }
-#dkVideo { position:absolute; inset:0; display:flex; flex-direction:column; background:#000; } #dkVideo iframe { flex:1; width:100%; border:0; } #dkVideo .btns { padding:8px; justify-content:space-between; color:var(--ink); }
+#dkNext { font-size:clamp(17px,2vw,24px); }
+#dkBand { align-self:stretch; display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:6px; border-radius:14px; background:var(--bg); }
+.side { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:0 .5em; padding:clamp(4px,1vh,12px) 4px; border-radius:10px; color:var(--mute); font-size:clamp(26px,5.4vw,72px); font-weight:800; line-height:1.05; }
+.side b { font-size:1.25em; min-width:1.3em; } .side b:empty { display:none; }
+.side.on { color:var(--bg); animation:flash .9s; } #dkLeftSide.on { background:#ffe14d; } #dkRightSide.on { background:#b9a0ff; }
+@keyframes flash { 0%,40%,80% { background:#fff; } 20%,60% { background:var(--bg); } }
+@media (prefers-reduced-motion:reduce) { .side.on { animation:none; } }
+#dkCard.watching { flex-direction:row; align-items:stretch; min-height:52vh; padding:0; gap:0; } #dkCard.watching > :not(#dkBand,#dkVideo) { display:none; }
+#dkCard.watching #dkBand { flex:0 0 30%; border-radius:0; } #dkCard.watching .side { flex-direction:column; font-size:clamp(20px,3.6vw,52px); }
+#dkVideo { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; background:#000; } #dkVideo iframe { flex:1; width:100%; border:0; } #dkVideo .btns { padding:8px; justify-content:space-between; color:var(--ink); }
 .facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .fact { position:relative; overflow:hidden; padding:10px 14px; border-radius:12px; background:var(--well); text-align:center; } .fact b { position:relative; display:block; font-size:clamp(32px,6vw,64px); line-height:1.05; } .fact span { position:relative; color:var(--ink); }
 #dkFill { position:absolute; inset:0 auto 0 0; background:#2f6552; transition:width .8s linear; }
 
 @media (max-width:760px), (orientation:portrait) {
+  #dkCard.watching { flex-direction:column; } #dkCard.watching #dkBand { flex:none; } #dkCard.watching .side { flex-direction:row; font-size:clamp(24px,7vw,52px); }
   .stage { grid-template-columns:34px minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(0,5fr) minmax(0,4fr); }
   #tkHr { grid-column:2/-1; } #scale { grid-row:1/3; grid-column:1; }
   #work { grid-template-columns:minmax(0,1fr); grid-template-rows:min(60vw,36vh) minmax(300px,1fr) minmax(110px,16vh); }
@@ -211,8 +220,10 @@ input[type=checkbox] { width:22px; height:22px; min-height:0; margin:0; padding:
 
 <main id="deck" hidden>
   <div id="dkCard">
-    <div id="dkRole"></div><div id="dkName"></div><div id="dkSide"></div><div id="dkNext"></div>
-    <div id="dkVideo" hidden><div class="btns"><button id="dkBad">👎 Bad example</button><button id="dkClose">Close</button></div></div>
+    <div id="dkRole"></div><div id="dkName"></div><div id="dkSide"></div>
+    <div id="dkBand" hidden><div id="dkLeftSide" class="side">LEFT<b></b></div><div id="dkRightSide" class="side">RIGHT<b></b></div></div>
+    <div id="dkNext"></div>
+    <div id="dkVideo" hidden><div class="btns"><button id="dkBad">👎 Bad example</button></div></div>
   </div>
   <div class="facts"><div class="fact"><b id="dkBpm"></b><span id="dkAim"></span></div><div class="fact"><b id="dkTime"></b><span>this move</span></div><div class="fact"><div id="dkFill"></div><b id="dkLeft"></b><span id="dkGoal"></span></div></div>
   <div class="btns"><button id="dkSkip">Skip</button><button id="dkKill">Kill</button><button id="dkShow">Show me</button><button id="dkUndo" hidden></button></div>
@@ -412,8 +423,16 @@ function suggest(e) {
 
 // ---------- Sound ----------
 // Two notes up: reached a higher rate. Two notes down: fell below one. Four-note run: goal complete.
-const TUNES = { card: [523, 784], side: [659, 659], up: [523, 784], down: [523, 349], done: [523, 659, 784, 1047],
+const TUNES = { up: [523, 784], down: [523, 349], done: [523, 659, 784, 1047],
   edge: [880], back: [659, 659], climb: [392, 523, 784], rest: [523, 392, 262] };
+// Circuit is followed by ear from another room, so each of these has its own rhythm and tone. Notes are [pitch, start, length].
+const SIGNALS = {
+  move: { wave: 'triangle', loud: 0.5, notes: [[523, 0, 0.25], [784, 0.2, 0.25], [1175, 0.4, 0.8]] },
+  side: { wave: 'square', loud: 0.5, notes: [[196, 0, 0.1], [196, 0.18, 0.1]] },
+  goal: { wave: 'triangle', loud: 0.5, notes: [[523, 0, 0.5], [659, 0.4, 0.5], [784, 0.8, 0.5], [1047, 1.2, 0.9]] },
+  finish: { wave: 'triangle', loud: 0.5, notes: [[523, 0, 0.5], [659, 0.4, 0.5], [784, 0.8, 0.5], [1047, 1.2, 0.5], [262, 1.6, 1.8]] },
+  zone: { wave: 'sine', loud: 0.08, notes: [[880, 0, 0.08]] },
+};
 const SETTLE = 3000; // a crossing must last this long before it sounds
 let audio = null, muted = false, level = null, pending = null, metBefore = null;
 try { muted = localStorage.getItem('muted') === '1'; } catch (e) {}
@@ -424,12 +443,12 @@ function wakeAudio() {
 }
 function play(name) {
   if (muted || !audio) return;
-  const loud = name === 'edge' ? 0.12 : 0.5;
-  TUNES[name].forEach((f, i) => {
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.17;
-    o.type = 'triangle'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.32);
+  const { wave, loud, notes } = SIGNALS[name] || { wave: 'triangle', loud: name === 'edge' ? 0.12 : 0.5, notes: TUNES[name].map((f, i) => [f, i * 0.17, 0.3]) };
+  notes.forEach(([f, at, lasts]) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+    o.type = wave; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + lasts);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + lasts + 0.02);
   });
 }
 function showMute() { const label = muted ? 'Turn sound on' : 'Mute'; $('mute').classList.toggle('off', muted); $('mute').setAttribute('aria-label', label); $('mute').title = label; }
@@ -736,25 +755,28 @@ const drawDeck = () => drawTrace($('dkTrace'), session, { min: 300000, labels: t
 function stepDeck() {
   if (!session || session.mode !== 'circuit') return;
   const events = circuit.step(session, Date.now(), steady(), deck);
-  if (events.includes('finished')) { play('done'); finish(); return; }
+  if (events.includes('finished')) { play('finish'); finish(); return; }
   const goal = events.includes('goal');
-  if (events.includes('card')) { newCard(goal ? 'done' : 'card'); return; }
-  if (goal) play('done');
-  else if (events.includes('side')) play('side');
+  if (events.includes('card')) { newCard(goal ? 'goal' : 'move'); return; }
+  const heard = ['goal', 'side', 'zone'].find(e => events.includes(e));
+  if (heard) play(heard);
   showDeck();
 }
-function newCard(tune = 'card') { closeVideo(); play(tune); save(session); showDeck(); drawDeck(); }
+function newCard(tune = 'move') { closeVideo(); play(tune); save(session); showDeck(); drawDeck(); }
 function showDeck() {
   const s = session, card = circuit.cardOf(s), reading = steady(), live = !!reading, bpm = live ? reading.bpm : null, moves = allMoves(kit), move = moves.find(m => m.id === card.id);
-  const { phase } = s, easy = s.lo - 30, aim = { up: `get to ${s.lo}`, hold: `stay in ${s.lo}–${s.hi}`, down: `down to ${easy}` }[card.role];
+  const { phase } = s, easy = s.lo - 30, top = circuit.middle(s), low = phase === 'ease' ? top : easy, aim = { up: `get to ${top}`, hold: `stay in ${s.lo}–${s.hi}`, down: `down to ${low}` }[card.role];
   const resting = phase === 'warm' || phase === 'cool', left = (phase === 'warm' ? circuit.WARM : circuit.COOL) - s.phaseMs;
-  const name = move ? move.name : resting ? 'Move gently' : { up: `Get to ${s.lo}`, hold: `Stay in ${s.lo}–${s.hi}`, down: `Slow down to ${easy}` }[card.role];
+  const name = move ? move.name : resting ? 'Move gently' : { up: `Get to ${top}`, hold: `Stay in ${s.lo}–${s.hi}`, down: `Slow down to ${low}` }[card.role];
   $('dkCard').style.background = ROLES[card.role].color; $('dkCard').classList.toggle('dark', card.role !== 'down');
-  $('dkRole').textContent = resting ? `${phase === 'warm' ? 'Warm up' : 'Cool down'}, ${mmss(left)} left` : ROLES[card.role].word;
+  $('dkRole').textContent = resting ? `${phase === 'warm' ? 'Warm up' : 'Cool down'}, ${mmss(left)} left` : phase === 'ease' ? 'Ease off' : ROLES[card.role].word;
   $('dkName').textContent = name; $('dkName').classList.toggle('long', name.length > 18);
-  $('dkSide').textContent = !move ? 'No exercises available' : card.sides ? `${circuit.sideOf(s) ? 'Second' : 'First'} side, switch in ${Math.ceil((circuit.SIDE - s.cardMs % circuit.SIDE) / 1000)}` : '';
+  $('dkSide').textContent = move ? '' : 'No exercises available';
+  $('dkBand').hidden = !card.sides;
+  const sideLeft = circuit.sideLeft(s);
+  if (card.sides) ['dkLeftSide', 'dkRightSide'].forEach((id, side) => { const on = circuit.sideOf(s) === side; $(id).classList.toggle('on', on); $(id).lastChild.textContent = on && sideLeft !== null ? Math.ceil(sideLeft / 1000) : ''; });
   const coming = circuit.comingUp(s, bpm), next = coming && moves.find(m => m.id === coming.id);
-  $('dkNext').textContent = !coming ? 'Last one' : next ? `Next: ${next.name}` : '';
+  $('dkNext').textContent = !coming ? 'Last one' : next ? `Next: ${next.name}${next.sides ? `, start ${circuit.startSide(s) ? 'right' : 'left'}` : ''}` : '';
   $('dkBpm').textContent = live ? bpm : '--'; $('dkAim').textContent = live ? resting ? 'bpm' : aim : resting ? 'no signal, clock running' : 'no signal, paused';
   $('dkTime').textContent = mmss(Math.floor(s.cardMs / 1000) * 1000);
   $('dkLeft').textContent = s.met ? 'Done' : mmss(Math.ceil((s.goal - s.inZone) / 1000) * 1000); $('dkGoal').textContent = s.met ? `${mmss(s.inZone)} at ${s.lo} or above` : `to go at ${s.lo} or above`;
@@ -781,15 +803,17 @@ function undoKill() {
   const { id, before } = kills.pop();
   setKit(switchMove(kit, id, before)); circuit.undoKill(session, id); save(session); offerUndo();
 }
-function showVideo() {
+function toggleVideo() {
+  if (!$('dkVideo').hidden) { closeVideo(); return; }
   const { link } = allMoves(kit).find(m => m.id === circuit.cardOf(session).id), player = playerFor(link);
   if (!player) { open(link, '_blank', 'noopener'); return; }
   // A new frame each time: changing the address of one adds to the browser's history, and Back would replay a closed video.
   closeVideo();
   $('dkVideo').prepend(Object.assign(el('iframe'), { title: 'Example of this move', allow: 'autoplay; encrypted-media; fullscreen', referrerPolicy: 'strict-origin-when-cross-origin', src: player }));
-  $('dkVideo').hidden = false;
+  setWatching(true);
 }
-function closeVideo() { $('dkVideo').hidden = true; $('dkVideo').querySelector('iframe')?.remove(); }
+function setWatching(on) { $('dkVideo').hidden = !on; $('dkCard').classList.toggle('watching', on); $('dkShow').textContent = on ? 'Hide video' : 'Show me'; }
+function closeVideo() { setWatching(false); $('dkVideo').querySelector('iframe')?.remove(); }
 function dropLink() { setKit(changeMove(kit, circuit.cardOf(session).id, { link: '' })); closeVideo(); showDeck(); }
 
 function showCircuitDone(s) {
@@ -822,7 +846,7 @@ const KINDS = {
 
 $('addMove').onclick = () => editMove(null); $('edCancel').onclick = () => $('editor').close(); $('edSave').onclick = saveMove;
 $('editor').onclose = () => { if (editing) focusMove(editing.id, 'BUTTON'); };
-$('dkSkip').onclick = () => { if (!justDealt()) redeal('skipped'); }; $('dkKill').onclick = killMove; $('dkUndo').onclick = undoKill; $('dkShow').onclick = showVideo; $('dkClose').onclick = closeVideo; $('dkBad').onclick = dropLink;
+$('dkSkip').onclick = () => { if (!justDealt()) redeal('skipped'); }; $('dkKill').onclick = killMove; $('dkUndo').onclick = undoKill; $('dkShow').onclick = toggleVideo; $('dkBad').onclick = dropLink;
 
 // ---------- After ----------
 let scale = null;

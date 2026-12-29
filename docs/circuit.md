@@ -20,12 +20,19 @@ In gym terms, it is heart-rate-regulated circuit training with active recovery.
 
 | Role | Dealt when | Meant to |
 |---|---|---|
-| up | you are below the zone | drive your heart rate into it |
+| up | you are below the zone | drive your heart rate to the middle of it |
 | hold | you are in the zone | keep it there, for one or two cards |
-| down | it is time to recover | let it fall to about 110 |
+| down | it is time to recover, or you are above the zone | let it fall to about 110, or back to the middle of the zone |
 
-An "up" ends in the zone, or goes straight to "down" above it. A "hold" ends above
-the zone (then "down"), below it (then "up"), or after two full cards (then "down").
+An "up" ends at the middle of the zone, or eases off above it. Ending at
+the bottom left the "hold" no room: in the first real workout, four of five fell out of
+the zone within 30 seconds. Minutes still count from the bottom. A "hold" ends above
+the zone (then ease off), below it (then "up"), or after 4 minutes of holding (then "down").
+
+Easing off is a "down" move that only lasts until you are back at the middle of the zone,
+and then you hold again. It doesn't restart the 4 minutes. Two full cards of it without
+getting back into the zone lead to a full "down".
+
 A "down" ends 30 beats below the zone, or after two full cards. What follows the
 warm-up or two full "down" cards depends on where your heart rate is then, so an "up"
 is only ever dealt below the zone.
@@ -36,10 +43,14 @@ nothing, and you keep the same move on waking if it still suits.
 
 ## A card
 
-- Shows the move, huge, with its side if it has one, and what comes next.
+- Shows the move, huge, and what comes next. One-sided moves have a LEFT and RIGHT band,
+  with the side you are on lit in its own color. It counts down whenever the time left is
+  certain, and shows no number while your heart could still cut the side short.
 - Your heart ends it, never before 30 seconds or after 2 minutes. No rep counts.
   The one exception: the warm-up and cool-down end on time, whatever the card.
-- One-sided moves switch every 30 seconds, and last at least a minute.
+- One-sided moves switch every 30 seconds, and last at least a minute. When the card is due
+  to end, the first side stops early, after at least 10 seconds, and the second gets the
+  same time. Left and right take turns at going first.
 - Time above the zone counts, as it does in Journey.
 
 **Buttons**
@@ -48,7 +59,8 @@ nothing, and you keep the same move on waking if it still suits.
 - **Kill:** never again. Deals another, with Undo for a few seconds.
 - Skip and Kill ignore a tap within a moment of a new card, so a double tap can't
   remove a move you haven't seen.
-- **Show me:** plays the example over the card, inside the app, from its start time.
+- **Show me:** plays the example on the card, inside the app, from its start time. Only the
+  LEFT and RIGHT band stays in view. The button then says **Hide video**.
 - **Thumbs down:** beside the example. Drops that link and keeps the move.
 
 ## Choosing a move
@@ -57,8 +69,9 @@ nothing, and you keep the same move on waking if it still suits.
 - Favors the types of movement you have done least. Repeats are fine. A move you
   skip counts as done, so it doesn't come straight back.
 - `fresh` moves only once your heart rate has settled, 25 beats below the zone. They
-  are the release-and-catch and bottoms-up overhead ones. A `fresh` move that is only
-  a "hold" is never dealt, and the list says so.
+  are the release-and-catch and bottoms-up overhead ones. None come in the warm-up.
+  A `fresh` move that is only a "hold" is never dealt, and the list says so.
+- `late` moves, such as windmills, stay out of the warm-up too.
 - `slides` moves only when `SLIDING_OK` is true.
 - If nothing is left for a role, the card shows the heart rate target and "no
   exercises available", with the same time limits.
@@ -106,7 +119,15 @@ The first version only saves the data. Reading it comes later.
 
 ## Sounds
 
-A new card, switch sides, and the goal reached. Mute works as it does now.
+Made to be told apart from another room. Each plays once, and there is no voice.
+
+- **New move:** three quick rising notes, the last one long.
+- **Switch sides:** as loud, but a short, low knock-knock.
+- **Goal reached:** four slow rising notes.
+- **Finished:** the same, ending on a long low note.
+- **Bottom of the zone reached:** a faint tick, since there is nothing to do about it.
+
+Mute works as it does now.
 
 ## Not in this version
 

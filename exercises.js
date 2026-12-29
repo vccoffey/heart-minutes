@@ -5,7 +5,8 @@
 // gear   '' for none, or a key from GEAR
 // type   the kind of movement, so a workout stays balanced
 // sides  true if it works one side at a time
-// fresh  true if it is only dealt once your heart rate has settled: release and catch, or bottoms-up overhead
+// fresh  true if it is only dealt once your heart rate has settled, and never in the warm-up: release and catch, or bottoms-up overhead
+// late   true if it stays out of the warm-up: a loaded move to do once you are warm
 // slides true if it would push a rug around on a hard floor
 // off    true if it stays out until you turn it on
 // link   an example. YouTube links can start at a time: &t=56s
@@ -69,7 +70,7 @@ export const EXERCISES = [
   { id: 'squat-to-reach', name: 'Squat to reach', role: ['hold'], gear: '', type: 'squat', link: yt('waq4C644Bsk') },
 
   // ---------- No gear: down ----------
-  { id: 'supine-cross-crawl', name: 'Supine cross crawl', role: ['down'], gear: '', type: 'core', link: mixed(250) },
+  { id: 'supine-cross-crawl', name: 'Supine cross crawl (bicycles)', role: ['down'], gear: '', type: 'core', link: mixed(250) },
   { id: 'side-bridge-kicks', name: 'Side bridge kicks', role: ['down'], gear: '', type: 'side to side', sides: true, link: mixed(315) },
   { id: 'cross-sit-get-up', name: 'Cross-sit get-up', role: ['down'], gear: '', type: 'squat', link: mixed(445) },
   { id: 'single-leg-hinge-and-crossback', name: 'Single-leg hinge and crossback', role: ['down'], gear: '', type: 'hinge', sides: true, link: mixed(511) },
@@ -101,15 +102,16 @@ export const EXERCISES = [
   { id: 'headstand', name: 'Headstand', role: ['down'], gear: '', type: 'balance', off: true, link: mixed(1615) },
 
   // ---------- Jump rope ----------
-  { id: 'fast-rope', name: 'Fast rope', role: ['up'], gear: 'rope', type: 'jump' },
-  { id: 'high-knee-rope', name: 'High-knee rope', role: ['up'], gear: 'rope', type: 'jump' },
-  { id: 'easy-rope', name: 'Easy rope', role: ['hold'], gear: 'rope', type: 'jump' },
+  { id: 'fast-rope', name: 'Fast rope', role: ['up'], gear: 'rope', type: 'jump', link: yt('54tq-D0lCFw') },
+  { id: 'high-knee-rope', name: 'High-knee rope', role: ['up'], gear: 'rope', type: 'jump', link: yt('bAGA6CRS7Cw') },
+  { id: 'easy-rope', name: 'Easy rope', role: ['hold'], gear: 'rope', type: 'jump', link: yt('ZY0jYFiExZ4') },
 
   // ---------- Kettlebell ----------
   { id: 'two-hand-swing', name: 'Two-hand swing', role: ['up', 'hold'], gear: 'kettlebell', type: 'hinge', link: yt('1cVT3ee9mgU') },
   { id: 'one-arm-swing', name: 'One-arm swing', role: ['up', 'hold'], gear: 'kettlebell', type: 'hinge', sides: true, link: yt('BXrXhyudA80') },
   { id: 'hand-to-hand-swing', name: 'Hand-to-hand swing', role: ['up', 'hold'], gear: 'kettlebell', type: 'hinge', link: yt('UtHA6eJMf3I') },
-  { id: 'high-pull', name: 'High pull', role: ['up'], gear: 'kettlebell', type: 'row', link: yt('m_6T7NpJj3s') },
+  { id: 'high-pull', name: 'One-arm high pull', role: ['up'], gear: 'kettlebell', type: 'row', sides: true, link: yt('m_6T7NpJj3s') },
+  { id: 'two-hand-high-pull', name: 'Two-hand high pull', role: ['up'], gear: 'kettlebell', type: 'row', link: yt('LHkeRKJD-8M') },
   { id: 'lateral-swing', name: 'Lateral swing', role: ['up'], gear: 'kettlebell', type: 'side to side', sides: true, link: yt('api9BRUZ9lM') },
   { id: 'snatch', name: 'Snatch', role: ['up'], gear: 'kettlebell', type: 'hinge', sides: true, link: yt('2Dco18Qq09o') },
   { id: 'switch-snatch', name: 'Switch snatch', role: ['up'], gear: 'kettlebell', type: 'hinge', fresh: true, link: bell(1150) },
@@ -123,8 +125,8 @@ export const EXERCISES = [
   { id: 'figure-four-get-ups', name: 'Figure-four get-ups', role: ['hold'], gear: 'kettlebell', type: 'squat', link: bell(1037) },
   { id: 'kettlebell-floor-press', name: 'Kettlebell floor press', role: ['hold'], gear: 'kettlebell', type: 'push', sides: true, link: yt('P_ijh09h23s') },
   { id: 'turkish-get-up', name: 'Turkish get-up', role: ['down'], gear: 'kettlebell', type: 'core', sides: true, link: yt('jFK8FOiLa_M') },
-  { id: 'windmill', name: 'Windmill', role: ['down'], gear: 'kettlebell', type: 'rotation', sides: true, link: yt('iaVo1yV28Gw') },
-  { id: 'half-kneeling-windmill', name: 'Half-kneeling windmill', role: ['down'], gear: 'kettlebell', type: 'rotation', sides: true, link: bell(638) },
+  { id: 'windmill', name: 'Windmill', role: ['down'], gear: 'kettlebell', type: 'rotation', sides: true, late: true, link: yt('iaVo1yV28Gw') },
+  { id: 'half-kneeling-windmill', name: 'Half-kneeling windmill', role: ['down'], gear: 'kettlebell', type: 'rotation', sides: true, late: true, link: bell(638) },
   { id: 'halos', name: 'Halos', role: ['down'], gear: 'kettlebell', type: 'rotation', link: bell(102) },
   { id: 'around-the-body-orbits', name: 'Around-the-body orbits', role: ['down'], gear: 'kettlebell', type: 'rotation', link: bell(190) },
   { id: 'prying-goblet-squat', name: 'Prying goblet squat', role: ['down'], gear: 'kettlebell', type: 'squat', link: yt('TcXOrjCAyPg') },
@@ -148,12 +150,12 @@ export const EXERCISES = [
   { id: 'band-side-steps', name: 'Band side steps', role: ['down'], gear: 'bands', type: 'side to side' },
 
   // ---------- Pull-up bar ----------
-  { id: 'pull-ups', name: 'Pull-ups', role: ['hold'], gear: 'bar', type: 'vertical pull' },
-  { id: 'dead-hang', name: 'Dead hang', role: ['down'], gear: 'bar', type: 'vertical pull' },
-  { id: 'slow-pull-up-lowers', name: 'Slow pull-up lowers', role: ['down'], gear: 'bar', type: 'vertical pull' },
+  { id: 'pull-ups', name: 'Pull-ups', role: ['hold'], gear: 'bar', type: 'vertical pull', link: yt('9yVGh3XbJ34') },
+  { id: 'dead-hang', name: 'Dead hang', role: ['down'], gear: 'bar', type: 'vertical pull', link: yt('0Bx_Ap7-EwU') },
+  { id: 'slow-pull-up-lowers', name: 'Slow pull-up lowers', role: ['down'], gear: 'bar', type: 'vertical pull', link: yt('IXBHLLl3hbg') },
 
   // ---------- Stairs or a step ----------
-  { id: 'fast-climbs', name: 'Fast climbs', role: ['up'], gear: 'step', type: 'jump' },
-  { id: 'step-ups', name: 'Step-ups', role: ['hold'], gear: 'step', type: 'squat' },
-  { id: 'slow-step-downs', name: 'Slow step-downs', role: ['down'], gear: 'step', type: 'balance', sides: true },
+  { id: 'fast-climbs', name: 'Fast stair climbs', role: ['up'], gear: 'step', type: 'jump', link: yt('VZ4nmBYycow') },
+  { id: 'step-ups', name: 'Step-ups', role: ['hold'], gear: 'step', type: 'squat', link: yt('evtDc-LSdtM') },
+  { id: 'slow-step-downs', name: 'Slow step-downs', role: ['down'], gear: 'step', type: 'balance', sides: true, link: yt('SZXOPRVP1Oc') },
 ];
