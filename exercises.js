@@ -34,7 +34,6 @@ export const EXERCISES = [
   { id: 'high-knees', name: 'High knees', role: ['up'], gear: '', type: 'jump', link: yt('WofWmk-4qU4') },
   { id: 'squat-jumps', name: 'Squat jumps', role: ['up'], gear: '', type: 'squat', link: yt('8Sl9h44XNJA') },
   { id: 'jump-patterns', name: 'Jump patterns, straight up and down', role: ['up'], gear: '', type: 'jump', link: intense(696) },
-  { id: 'rolling-get-ups', name: 'Rolling get-ups', role: ['up', 'hold'], gear: '', type: 'squat', link: mixed(1420) },
   { id: 'sprawls', name: 'Sprawls', role: ['up'], gear: '', type: 'push', link: mixed(640) },
   { id: 'arching-sprawls', name: 'Arching sprawls', role: ['up'], gear: '', type: 'push', link: primal(1083) },
   { id: 'burpees', name: 'Burpees', role: ['up'], gear: '', type: 'push', link: yt('XuRtKqvt8Ns') },
@@ -53,6 +52,7 @@ export const EXERCISES = [
   { id: 'front-steps', name: 'Front steps', role: ['up'], gear: '', type: 'crawl', slides: true, link: yt('OyIlgg3yPAI') },
 
   // ---------- No gear: hold ----------
+  { id: 'rolling-get-ups', name: 'Rolling get-ups', role: ['hold'], gear: '', type: 'squat', link: mixed(1420) },
   { id: 'crawl-out-and-kick-through', name: 'Crawl out and kick through', role: ['hold'], gear: '', type: 'rotation', link: mixed(185) },
   { id: 'foot-hand-crawl', name: 'Foot-hand crawl', role: ['hold'], gear: '', type: 'crawl', link: mixed(380) },
   { id: 'inverted-crawl', name: 'Inverted crawl', role: ['hold'], gear: '', type: 'crawl', link: mixed(705) },
